@@ -855,6 +855,7 @@
           <div class="center-preloader-fill" id="center-preloader-fill"></div>
         </div>
         <p class="center-preloader-sub" id="center-preloader-sub">正在載入圖片與音樂資源...</p>
+        <button class="btn-primary hidden" id="center-preloader-start-btn" style="margin-top:14px;width:100%;" onclick="handlePreloaderStartClick()">出發冒險！</button>
       </div>
     </div>
 
@@ -1035,16 +1036,35 @@
     let gameBootStarted = false;
     let bootFallbackTimer = null;
 
+    let assetsReadyForStart = false;
+
     function updateCenterPreloaderUI(pct) {
       const pctEl = document.getElementById("center-preloader-pct");
       const fillEl = document.getElementById("center-preloader-fill");
       const subEl = document.getElementById("center-preloader-sub");
+      const startBtn = document.getElementById("center-preloader-start-btn");
       if (pctEl) pctEl.textContent = `${pct}%`;
       if (fillEl) fillEl.style.width = `${pct}%`;
       if (subEl) {
         subEl.textContent = pct >= 100
-          ? "資源準備完成，即將開始冒險！"
+          ? "資源準備完成！點擊下方按鈕開啟音效並開始"
           : `正在載入圖片與音樂資源（${Math.min(assetLoadDone, assetLoadTotal)} / ${assetLoadTotal}）`;
+      }
+      if (pct >= 100 && startBtn) {
+        startBtn.classList.remove("hidden");
+      }
+    }
+
+    function handlePreloaderStartClick() {
+      const ctx = ensureSfxContext();
+      if (ctx && ctx.state === "suspended") {
+        ctx.resume().then(() => {
+          launchGameAfterPreload();
+        }).catch(() => {
+          launchGameAfterPreload();
+        });
+      } else {
+        launchGameAfterPreload();
       }
     }
 
@@ -1081,8 +1101,12 @@
         document.getElementById("bottom-controls").classList.add("intro-hidden");
         document.getElementById("dialogue-box").classList.add("hidden");
         const ctx = ensureSfxContext();
-        if (ctx && ctx.state === "running") {
-          ensureIntroOceanWaveSfx(0);
+        if (ctx) {
+          if (ctx.state === "suspended") {
+            ctx.resume().then(() => ensureIntroOceanWaveSfx(0)).catch(() => {});
+          } else {
+            ensureIntroOceanWaveSfx(0);
+          }
         }
       }
       updateHUD();
@@ -1090,20 +1114,29 @@
     }
 
     function markAssetLoaded() {
-      if (gameBootStarted) return;
+      if (gameBootStarted || assetsReadyForStart) return;
       assetLoadDone++;
       if (assetLoadDone > assetLoadTotal) assetLoadDone = assetLoadTotal;
       const pct = Math.round((assetLoadDone / assetLoadTotal) * 100);
       updateCenterPreloaderUI(pct);
       if (assetLoadDone >= assetLoadTotal) {
-        window.setTimeout(launchGameAfterPreload, 160);
+        assetsReadyForStart = true;
+        const ctx = ensureSfxContext();
+        if (ctx && ctx.state === "running") {
+          window.setTimeout(launchGameAfterPreload, 160);
+        }
       }
     }
 
     function preloadAllMediaAssets() {
       updateCenterPreloaderUI(0);
       bootFallbackTimer = window.setTimeout(() => {
-        launchGameAfterPreload();
+        assetsReadyForStart = true;
+        updateCenterPreloaderUI(100);
+        const ctx = ensureSfxContext();
+        if (ctx && ctx.state === "running") {
+          launchGameAfterPreload();
+        }
       }, 12000);
       PRELOAD_IMAGE_PATHS.forEach((path) => {
         const img = new Image();
