@@ -827,7 +827,7 @@
     const CONFIG = {
       heroName: "浩比",
       gift1Name: "貓貓蟲吊飾",
-      gift1Desc: "成功在貝殼商店收集 6 顆珍珠！恭喜獲得超可愛的【貓貓蟲吊飾】～快去跟袁長老大領取吧！",
+      gift1Desc: "成功在貝殼商店收集 6 顆珍珠！恭喜獲得超可愛的【貓貓蟲吊飾兌換券】～快去跟袁長老大領取吧！",
       gift2Name: "生日蛋糕"
     };
 
@@ -2401,10 +2401,35 @@
         }
       });
 
+      const blob = await new Promise((resolve) => strip.toBlob(resolve, "image/png"));
+      if (!blob) return;
+
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.download = "浩比的深海生日冒險_復古人生五格.png";
-      link.href = strip.toDataURL("image/png");
+      link.download = "haobi_birthday_5cut.png";
+      link.href = blobUrl;
+      document.body.appendChild(link);
       link.click();
+      link.remove();
+
+      openSavePreviewModal(blobUrl);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+    }
+
+    function openSavePreviewModal(imageUrl) {
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.classList.add("recap-modal");
+      content.innerHTML = `
+        <h2>📸 儲存五格照片</h2>
+        <p>如果沒有自動下載，<b>長按下方圖片</b>選擇「儲存影像」即可存入相簿！</p>
+        <div style="max-height:52vh;overflow-y:auto;margin:10px auto;border:2px solid #6b4c35;border-radius:10px;background:#f2e4c3;padding:8px;">
+          <img src="${imageUrl}" alt="浩比的深海生日冒險五格照片" style="display:block;width:100%;height:auto;border-radius:6px;" />
+        </div>
+        <button class="btn-primary" onclick="openDevelopingPhotoStrip(recapAnimationToken)">返回五格回憶</button>
+        <button class="btn-primary" style="background:#d9eaf0" onclick="closeModal();syncSceneDialogue()">回到海底世界</button>
+      `;
     }
 
     function openRewardModal() {
