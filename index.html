@@ -1,0 +1,3468 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>浩比的深海生日大冒險 - Chapter 1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-pixel: 'DotGothic16', 'Courier New', monospace;
+      --ui-navy: rgba(15, 36, 62, 0.88);
+      --ui-border: #e2cfa5;
+      --ui-gold: #ffd95a;
+      --ui-cream: #fff8e7;
+      --ui-brown: #4a3525;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #071324;
+      font-family: var(--font-pixel);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 430px;
+      max-height: 880px;
+      background: #103254;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+      border: 3px solid #2b4c73;
+    }
+
+    #world-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+
+    .top-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .title-badge {
+      background: var(--ui-navy);
+      border: 2.5px solid var(--ui-border);
+      border-radius: 14px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+    }
+
+    .shell-icon {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #ffd1dc, #f49ac2);
+      border: 2px solid #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .title-text h1 {
+      margin: 0;
+      font-size: 14px;
+      color: #fff;
+      letter-spacing: 0.5px;
+      text-shadow: 1px 1px 0 #000;
+    }
+
+    .title-text p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--ui-gold);
+    }
+
+    .quest-pill {
+      margin-top: 6px;
+      background: rgba(15, 36, 62, 0.92);
+      border: 2px solid #7ec8e3;
+      border-radius: 999px;
+      padding: 4px 12px;
+      color: #fff;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    .quest-diamond {
+      color: var(--ui-gold);
+      animation: pulse 1.2s infinite;
+    }
+
+    .right-counters {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .counter-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .counter-box {
+      background: var(--ui-navy);
+      border: 2px solid var(--ui-border);
+      border-radius: 12px;
+      padding: 4px 10px;
+      color: #fff;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+    }
+
+    .mini-reset {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #ccc;
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .dialogue-wrapper {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 118px;
+      z-index: 25;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .dialogue-wrapper.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(15px);
+    }
+
+    .dialogue-wrapper.waiting-to-depart .next-triangle { display: none; }
+
+    .intro-depart-button {
+      display: block;
+      margin: 12px auto 0;
+    }
+
+    .intro-depart-button.hidden { display: none; }
+
+    .speaker-tag {
+      display: inline-block;
+      background: rgba(35, 75, 122, 0.9);
+      border: 2.5px solid var(--ui-border);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      padding: 3px 14px;
+      color: #fff;
+      font-size: 13px;
+      margin-left: 82px;
+      box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .dialogue-box {
+      background: rgba(255, 248, 231, 0.84);
+      border: 3px solid #6b4c35;
+      outline: 2px solid var(--ui-border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 78px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .portrait-frame {
+      width: 62px;
+      height: 62px;
+      flex-shrink: 0;
+      background: #bce3f5;
+      border: 2.5px solid #6b4c35;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .portrait-frame canvas {
+      width: 56px;
+      height: 56px;
+      image-rendering: pixelated;
+    }
+
+    .dialogue-content {
+      flex: 1;
+      color: var(--ui-brown);
+      font-size: 14px;
+      line-height: 1.45;
+      position: relative;
+    }
+
+    .next-triangle {
+      position: absolute;
+      right: 0;
+      bottom: -4px;
+      color: #234b7a;
+      font-size: 12px;
+      animation: bounce 0.8s infinite;
+    }
+
+    .bottom-controls {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 18px;
+      height: 88px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      z-index: 25;
+      pointer-events: none;
+    }
+    .bottom-controls.intro-hidden { display: none; }
+
+    .action-btn {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #3a6ea5, #183659);
+      border: 3px solid var(--ui-border);
+      box-shadow: 0 5px 0 #0b192c;
+      color: #fff;
+      font-family: var(--font-pixel);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+    }
+
+    .action-btn.ready {
+      background: radial-gradient(circle at 30% 30%, #ffdf73, #e69d19);
+      border-color: #fff;
+      color: #4a3525;
+      box-shadow: 0 5px 0 #8c6223, 0 0 22px rgba(255, 217, 90, 0.95);
+      animation: btnGlow 1.1s infinite;
+    }
+
+    .action-btn:active {
+      transform: translateY(3px);
+    }
+
+    .action-btn .shell {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    .action-btn span {
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 18, 34, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .pixel-modal {
+      width: 100%;
+      background: var(--ui-cream);
+      border: 4px solid #6b4c35;
+      outline: 3px solid var(--ui-border);
+      border-radius: 16px;
+      padding: 18px;
+      color: var(--ui-brown);
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+    }
+
+    .pixel-modal h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: #1f487e;
+    }
+
+    .pixel-modal p {
+      margin: 6px 0 12px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    #minigame-canvas {
+      width: 100%;
+      height: 270px;
+      background: #14496e;
+      border: 3px solid #6b4c35;
+      border-radius: 10px;
+      display: block;
+      margin: 8px 0;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ffe270, #f5b727);
+      border: 2.5px solid #6b4c35;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-family: var(--font-pixel);
+      font-size: 15px;
+      color: #4a3525;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #8c6223;
+      display: inline-block;
+      margin-top: 6px;
+    }
+
+    .btn-primary:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #8c6223;
+    }
+
+    .photo-box {
+      width: 210px;
+      height: 160px;
+      margin: 10px auto;
+      background: #fff;
+      border: 3px solid #6b4c35;
+      padding: 6px 6px 22px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      position: relative;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #d8ecf3;
+    }
+
+    .pixel-modal.recap-modal {
+      max-height: calc(100vh - 36px);
+      overflow-y: auto;
+    }
+
+    .camera-storyboard-stage {
+      position: relative;
+      width: min(100%, 230px);
+      height: 340px;
+      margin: 12px auto;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    .camera-storyboard-frame {
+      position: absolute;
+      top: 0;
+      left: calc(50% + var(--camera-offset, 0px));
+      width: var(--camera-frame-width);
+      max-width: none;
+      max-height: 320px;
+      height: auto;
+      translate: -50% 0;
+      background: transparent;
+      image-rendering: pixelated;
+    }
+
+    .camera-storyboard-frame.step-change {
+      animation: storyboardFrameCut .22s steps(3, end);
+    }
+
+    .camera-storyboard-loading {
+      width: max-content;
+      margin: 8px auto 12px;
+      text-align: center;
+    }
+
+    .camera-loading-label {
+      margin-bottom: 6px;
+      color: #ffe27a;
+      font: bold 13px var(--font-pixel);
+      letter-spacing: 2px;
+      text-shadow: 2px 2px #263851;
+      animation: loadingPulse .65s steps(2, end) infinite alternate;
+    }
+
+    .camera-loading-track {
+      width: 196px;
+      height: 16px;
+      padding: 3px;
+      border: 3px solid #263851;
+      background: #173552;
+      box-shadow: 0 3px 0 #10253c;
+    }
+
+    .camera-loading-fill {
+      width: 0;
+      height: 100%;
+      background: repeating-linear-gradient(90deg, #56cda5 0 9px, #91e6ad 9px 12px);
+      animation: loadingFill 4.16s steps(16, end) forwards;
+    }
+
+    @keyframes storyboardFrameCut {
+      from { opacity: .45; transform: scale(.985); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes loadingPulse {
+      from { opacity: .45; }
+      to { opacity: 1; }
+    }
+
+    @keyframes loadingFill {
+      to { width: 100%; }
+    }
+
+      .recap-camera-scene {
+      position: relative;
+      width: min(100%, 300px);
+      height: 930px;
+      margin: 15px auto 20px;
+      perspective: 700px;
+    }
+
+    .camera-art-wrap {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 50%;
+      width: 280px;
+      transform: translateX(-50%);
+      animation: cameraDrop .48s cubic-bezier(.2,.8,.25,1) both, cameraFlash 1.15s .4s ease-out both, cameraRetreat .55s ease-in 3.85s forwards;
+    }
+
+    .instant-camera-art { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+
+    .film-strip-shell {
+      position: absolute;
+      z-index: 3;
+      top: 210px;
+      left: calc(50% - 35px);
+      width: 184px;
+      height: 0;
+      margin-left: -92px;
+      overflow: hidden;
+      background: #29242b;
+      box-shadow: inset 0 0 0 2px #17151a, 0 0 0 2px #75634d, 5px 5px 0 rgba(34, 39, 56, .25);
+      transform-origin: top center;
+      transform: perspective(700px) rotateX(18deg) scaleX(.78);
+      animation: filmEject 3.2s cubic-bezier(.2,.65,.25,1) .65s forwards, filmLayFlat .65s cubic-bezier(.2,.8,.25,1) 3.85s forwards;
+    }
+
+    .film-strip-shell::before,
+    .film-strip-shell::after {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      bottom: 0;
+      width: 9px;
+      background: repeating-linear-gradient(to bottom, #e8d7ae 0 8px, transparent 8px 19px);
+      pointer-events: none;
+    }
+
+    .film-strip-shell::before { left: 3px; }
+    .film-strip-shell::after { right: 3px; }
+
+    .film-strip-content {
+      box-sizing: border-box;
+      display: flex;
+      height: 100%;
+      flex-direction: column;
+      justify-content: space-evenly;
+      padding: 18px 16px;
+    }
+
+    .film-frame {
+      margin: 0 0 10px;
+      padding: 0;
+      background: transparent;
+      flex: 0 0 auto;
+      opacity: 0;
+      animation: filmFrameReveal .5s ease-out forwards;
+      animation-delay: var(--frame-delay, 4.1s);
+    }
+
+    .film-frame:last-child { margin-bottom: 0; }
+
+    .film-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      background: #382f35;
+      filter: grayscale(1) sepia(.65) brightness(1.2);
+      animation: photoDevelop .85s ease-out forwards;
+      animation-delay: var(--frame-delay, 4.1s);
+      border: 0;
+    }
+
+    @keyframes cameraDrop {
+      from { opacity: 0; translate: 0 -20px; scale: .92; }
+      to { opacity: 1; translate: 0 0; scale: 1; }
+    }
+
+    @keyframes cameraFlash {
+      0%, 100% { filter: brightness(1); }
+      12% { filter: brightness(1.75); }
+      24% { filter: brightness(1); }
+    }
+
+    @keyframes cameraRetreat {
+      from { opacity: 1; translate: 0 0; rotate: 0deg; }
+      to { opacity: 0; translate: 0 -125px; rotate: -5deg; }
+    }
+
+    @keyframes filmEject {
+      0% { height: 0; transform: perspective(700px) rotateX(18deg) scaleX(.78); }
+      25% { height: 148px; transform: perspective(700px) rotateX(18deg) scaleX(.78); }
+      50% { height: 295px; transform: perspective(700px) rotateX(18deg) scaleX(.78); }
+      75% { height: 443px; transform: perspective(700px) rotateX(18deg) scaleX(.78); }
+      100% { height: 720px; transform: perspective(700px) rotateX(18deg) scaleX(.78); }
+    }
+
+    @keyframes filmLayFlat {
+      from { top: 210px; left: calc(50% - 35px); width: 184px; height: 720px; margin-left: -92px; transform: perspective(700px) rotateX(18deg) scaleX(.78); }
+      to { top: 0; left: 50%; width: 230px; height: 850px; margin-left: -115px; transform: perspective(700px) rotateX(0) scaleX(1); }
+    }
+
+    @keyframes filmFrameReveal {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes photoDevelop {
+      from { filter: grayscale(1) sepia(.8) brightness(1.35); }
+      to { filter: grayscale(0) sepia(0) brightness(1); }
+    }
+
+    .reward-charms {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 12px auto;
+    }
+
+    .reward-charm {
+      width: 86px;
+      padding: 7px 4px 5px;
+      background: #fffdf4;
+      border: 2px solid #e2cfa5;
+      border-radius: 11px;
+      box-shadow: 0 3px 0 rgba(74, 53, 37, 0.18);
+      color: #4a3525;
+      font-size: 11px;
+    }
+
+    .reward-charm svg {
+      display: block;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 3px;
+      image-rendering: pixelated;
+    }
+
+    .reward-charm img {
+      display: block;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 3px;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    .second-reward-cake {
+      display: block;
+      width: 210px;
+      max-width: 78%;
+      height: 180px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      margin: 8px auto;
+    }
+
+    .second-ingredient-art {
+      display: block;
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      margin: 0 auto;
+    }
+
+    .clip-placeholder {
+      position: relative;
+      height: 150px;
+      margin: 8px 0 12px;
+      overflow: hidden;
+      border: 3px solid #6b4c35;
+      border-radius: 10px;
+      background: linear-gradient(#71c7dc 0 54%, #27789a 54% 72%, #17506d 72%);
+      image-rendering: pixelated;
+    }
+
+    .clip-sun { position: absolute; width: 22px; height: 22px; top: 20px; right: 34px; background: #ffe28a; box-shadow: -8px 4px 0 #ffe28a, 8px 4px 0 #ffe28a, 0 -8px 0 #ffe28a; }
+    .clip-coral { position: absolute; left: 22px; bottom: 36px; width: 10px; height: 38px; background: #f49ac2; box-shadow: -12px -10px 0 -2px #f49ac2, 12px -18px 0 -2px #f49ac2, 16px 4px 0 -1px #7ec8e3; }
+    .clip-fish { position: absolute; right: 78px; top: 66px; width: 36px; height: 18px; background: #ffd95a; box-shadow: 8px -5px 0 -4px #183659, -4px 3px 0 #ffd95a; }
+    .clip-label { position: absolute; left: 8px; top: 8px; padding: 4px 7px; border: 2px solid #fff8e7; border-radius: 7px; color: #fff8e7; background: rgba(15,36,62,.82); font-size: 11px; }
+
+    .third-quiz-video {
+      display: block;
+      width: 100%;
+      max-height: 260px;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      margin: 8px 0 12px;
+      border: 3px solid #6b4c35;
+      border-radius: 10px;
+      background: #10253c;
+    }
+
+    .pixel-prize {
+      position: relative;
+      width: min(100%, 350px);
+      height: 340px;
+      margin: 8px auto;
+    }
+
+    .prize-bubbles { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+
+    .prize-bubble {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: var(--bubble-size);
+      height: var(--bubble-size);
+      object-fit: contain;
+      image-rendering: pixelated;
+      opacity: 0;
+      animation: prizeBubbleScatter 1.15s cubic-bezier(.18,.72,.28,1) var(--bubble-delay) forwards;
+    }
+
+    .final-gift-art {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 1;
+      width: min(230px, 72vw);
+      height: 244px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      opacity: 0;
+      transform: translate(-50%, -43%) scale(.58);
+      filter: drop-shadow(0 8px 0 rgba(13, 35, 73, .24));
+      animation: finalGiftRise .85s cubic-bezier(.2,.8,.25,1) 1.62s forwards;
+    }
+
+    .final-gift-reward-copy {
+      opacity: 0;
+      animation: finalGiftCopyReveal .45s ease-out 2.47s both;
+    }
+
+    @keyframes prizeBubbleScatter {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
+      16% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--bubble-x), var(--bubble-y)) rotate(var(--bubble-turn)) scale(1.05); }
+    }
+
+    @keyframes finalGiftRise {
+      from { opacity: 0; transform: translate(-50%, -42%) scale(.58); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    @keyframes finalGiftCopyReveal {
+      from { opacity: 0; visibility: hidden; transform: translateY(8px); }
+      to { opacity: 1; visibility: visible; transform: translateY(0); }
+    }
+
+    .stamp-badge {
+      position: absolute;
+      right: -8px;
+      bottom: -8px;
+      background: #e63946;
+      color: #fff;
+      border: 2px solid #fff;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11px;
+      transform: rotate(-8deg);
+    }
+
+    .skip-link {
+      display: block;
+      margin-top: 10px;
+      font-size: 11px;
+      color: #8c7361;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.25); }
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(3px); }
+    }
+
+    @keyframes btnGlow {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+  
+    .center-preloader {
+      position: absolute;
+      inset: 0;
+      z-index: 45;
+      background: linear-gradient(180deg, #13385e 0%, #0b223b 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: #fff8e7;
+      transition: opacity 0.28s ease;
+    }
+
+    .center-preloader.hidden {
+      opacity: 0;
+      pointer-events: none;
+      display: none;
+    }
+
+    .center-preloader-card {
+      width: min(100%, 300px);
+      background: rgba(15, 36, 62, 0.92);
+      border: 3px solid var(--ui-border);
+      outline: 2px solid #6b4c35;
+      border-radius: 16px;
+      padding: 20px 18px;
+      box-shadow: 0 8px 0 rgba(0, 0, 0, 0.45);
+    }
+
+    .center-preloader-title {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: var(--ui-gold);
+    }
+
+    .center-preloader-pct {
+      margin: 8px 0 12px;
+      font-size: 24px;
+      font-weight: bold;
+      color: #ffffff;
+      letter-spacing: 1px;
+    }
+
+    .center-preloader-track {
+      width: 100%;
+      height: 18px;
+      padding: 3px;
+      border: 3px solid #6b4c35;
+      border-radius: 10px;
+      background: #09192b;
+      overflow: hidden;
+    }
+
+    .center-preloader-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 6px;
+      background: repeating-linear-gradient(90deg, #56cda5 0 10px, #91e6ad 10px 14px);
+      transition: width 0.16s ease-out;
+    }
+
+    .center-preloader-sub {
+      margin: 10px 0 0;
+      font-size: 12px;
+      color: #bce3f5;
+    }
+
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="world-canvas" width="430" height="880"></canvas>
+
+    <div class="center-preloader" id="center-preloader">
+      <div class="center-preloader-card">
+        <p class="center-preloader-title">🌊 準備深海生日大冒險中</p>
+        <div class="center-preloader-pct" id="center-preloader-pct">0%</div>
+        <div class="center-preloader-track">
+          <div class="center-preloader-fill" id="center-preloader-fill"></div>
+        </div>
+        <p class="center-preloader-sub" id="center-preloader-sub">正在載入圖片與音樂資源...</p>
+      </div>
+    </div>
+
+    <div class="top-hud" id="top-hud">
+      <div>
+        <div class="title-badge">
+          <div class="shell-icon">🐚</div>
+          <div class="title-text">
+            <h1 id="game-title">浩比的生日大冒險</h1>
+            <p id="chapter-sub">序章 · 海面出發</p>
+          </div>
+        </div>
+        <div class="quest-pill">
+          <span class="quest-diamond">◆</span>
+          <span id="quest-hint">小男孩正划向海中央……</span>
+        </div>
+      </div>
+
+      <div class="right-counters">
+        <button class="mini-reset" onclick="resetProgress()">重新開始</button>
+        <button class="mini-reset" id="bgm-toggle-btn" onclick="toggleUnderTheSeaBgm()">🎵 音樂：開</button>
+      </div>
+    </div>
+
+    <div class="dialogue-wrapper hidden" id="dialogue-box" onclick="advanceDialogue()">
+      <div class="speaker-tag" id="speaker-name">系統提示</div>
+      <div class="dialogue-box">
+        <div class="portrait-frame">
+          <canvas id="portrait-canvas" width="64" height="64"></canvas>
+        </div>
+        <div class="dialogue-content">
+          <span id="dialogue-text">浩比～我們先划 SUP 到海中央，等等一起去海底探險吧！</span>
+          <span class="next-triangle">▼</span>
+        </div>
+      </div>
+      <button class="btn-primary intro-depart-button hidden" id="intro-depart-button" onclick="event.stopPropagation(); startBubbleTransition()">出發</button>
+    </div>
+
+    <div class="bottom-controls intro-hidden" id="bottom-controls">
+      <button class="action-btn" id="action-button" onclick="handleInteract()">
+        <img class="shell" src="./搜索_去背.png" alt="搜索" />
+        <span id="action-label">探索</span>
+      </button>
+    </div>
+
+    <div class="modal-backdrop hidden" id="modal-backdrop">
+      <div class="pixel-modal" id="modal-content"></div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      heroName: "浩比",
+      gift1Name: "貓貓蟲吊飾",
+      gift1Desc: "成功在貝殼商店收集 6 顆珍珠！恭喜獲得超可愛的【貓貓蟲吊飾】～快去跟袁長老大領取吧！",
+      gift2Name: "生日蛋糕"
+    };
+
+    let state = {
+      scene: "intro",
+      stage: 1,
+      shellGameDone: false,
+      boss1Seen: false,
+      boss2Seen: false,
+      boss3Seen: false,
+      quizDone: false,
+      cakeClaimed: false,
+      challengePhotoDone: false,
+      selectedRestaurant: "",
+      mealPhoto: "",
+      mealFinished: false,
+      challengePhoto: "",
+      finalPhoto: "",
+      finalPhotoDone: false,
+      finalGiftClaimed: false,
+      stage3Done: false,
+      selectedJourney: "",
+      journeyPhoto: "",
+      journeyPhotoDone: false,
+      thirdQuizScore: 0,
+      revivalDone: false,
+      thirdQuizDone: false,
+      thirdQuizPassed: false,
+      quizAttemptScore: 0,
+      revivalCount: 0,
+      photo1Done: false,
+      pearls: 0,
+      gifts: 0,
+      photo1: "",
+      playerX: 215,
+      playerY: 720,
+      targetX: 215,
+      targetY: 720,
+      facing: 1,
+      introStartedAt: 0,
+      introDone: false
+    };
+
+    try {
+      const saved = localStorage.getItem("haobi_rpg_ch1_v5");
+      if (saved) {
+        state = { ...state, ...JSON.parse(saved) };
+      }
+    } catch (e) {}
+    // Migrate saves that completed the original second quiz before the third chapter was added.
+    if (state.stage === 2 && state.quizDone) {
+      state.stage = 3;
+      state.gifts = Math.max(state.gifts, 2);
+    }
+    // Old saves may contain a dismissed first-encounter flag from before the boss art was fixed.
+    if (state.shellGameDone) state.boss1Seen = true;
+    else state.boss1Seen = false;
+    if (state.photo1Done && !state.photo1) state.photo1Done = false;
+    if (state.stage === 2 && !state.quizDone) state.boss2Seen = false;
+    if (state.stage >= 3 && !state.stage3Done) state.boss3Seen = false;
+    let octopusX = state.playerX - state.facing * 58;
+    let octopusY = state.playerY - 18;
+
+    function saveState() {
+      localStorage.setItem("haobi_rpg_ch1_v5", JSON.stringify(state));
+      updateHUD();
+    }
+
+    function resetProgress() {
+      if (confirm("要重置目前進度並重新體驗嗎？")) {
+        departedForAdventure = false;
+        localStorage.removeItem("haobi_rpg_ch1_v5");
+        location.reload();
+      }
+    }
+
+    const PRELOAD_IMAGE_PATHS = [
+      "./bg_sea.jfif",
+      "./bg_underwater.jfif",
+      "./浩比_opening.png",
+      "./boy.png",
+      "./shark.png",
+      "./octopus.png",
+      "./building_shell_shop.png",
+      "./building_coral_house.png",
+      "./building_pearl_palace.png",
+      "./boss_crab.png",
+      "./boss_lobster.png",
+      "./boss_lanternfish.png",
+      "./搜索_去背.png",
+      "./transition_bubble_cluster.png",
+      "./transition_bubble_center.png",
+      "./transition_bubble_big.png",
+      "./transition_bubble_topright.png",
+      "./transition_bubble_small_a.png",
+      "./transition_bubble_small_b.png",
+      "./transition_bubble_small_c.png",
+      "./transition_bubble_small_d.png",
+      "./transition_bubble_small_e.png",
+      "./transition_bubble_small_f.png",
+      "./第一關_毛毛蟲.png",
+      "./第一關_貓咪.png",
+      "./第一關_瀏海女孩.png",
+      "./第二關_巧克力.png",
+      "./第二關_奶油.png",
+      "./第二關_布丁.png",
+      "./蛋糕素材_去背.png",
+      "./義大利麵.png",
+      "./final_gift.png",
+      "./final_bubble_tiny.png",
+      "./final_bubble_small.png",
+      "./final_bubble_medium.png",
+      "./final_bubble_large.png",
+      "./camera_step_1.png",
+      "./camera_step_2.png",
+      "./camera_step_3.png",
+      "./camera_step_4.png",
+      "./instant_camera_reference.png"
+    ];
+    const preloadedImageCache = [];
+    let assetLoadTotal = PRELOAD_IMAGE_PATHS.length + 1; // +1 for BGM audio
+    let assetLoadDone = 0;
+    let gameBootStarted = false;
+    let bootFallbackTimer = null;
+
+    function updateCenterPreloaderUI(pct) {
+      const pctEl = document.getElementById("center-preloader-pct");
+      const fillEl = document.getElementById("center-preloader-fill");
+      const subEl = document.getElementById("center-preloader-sub");
+      if (pctEl) pctEl.textContent = `${pct}%`;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+      if (subEl) {
+        subEl.textContent = pct >= 100
+          ? "資源準備完成，即將開始冒險！"
+          : `正在載入圖片與音樂資源（${Math.min(assetLoadDone, assetLoadTotal)} / ${assetLoadTotal}）`;
+      }
+    }
+
+    function launchGameAfterPreload() {
+      if (gameBootStarted) return;
+      gameBootStarted = true;
+      if (bootFallbackTimer) {
+        clearTimeout(bootFallbackTimer);
+        bootFallbackTimer = null;
+      }
+      updateCenterPreloaderUI(100);
+      const overlay = document.getElementById("center-preloader");
+      if (overlay) {
+        overlay.classList.add("hidden");
+      }
+      state.scene = state.scene === "underwater" ? "underwater" : "intro";
+      state.introStartedAt = performance.now();
+      introWaveStartedByGesture = false;
+      if (state.scene === "underwater") {
+        state.targetX = state.playerX;
+        state.targetY = state.playerY;
+        document.getElementById("bottom-controls").classList.remove("intro-hidden");
+        syncSceneDialogue();
+        if (state.shellGameDone && !state.photo1Done) {
+          openPhoto1Modal();
+        } else if (state.quizDone && !state.cakeClaimed && state.quizAttemptScore >= 3) {
+          openCakeRewardModal();
+        } else if (state.cakeClaimed && !state.challengePhotoDone) {
+          openSecondPhoto("challenge");
+        } else if (state.finalGiftClaimed && !state.finalPhotoDone) {
+          openFinalPhotoModal();
+        }
+      } else {
+        document.getElementById("bottom-controls").classList.add("intro-hidden");
+        document.getElementById("dialogue-box").classList.add("hidden");
+        const ctx = ensureSfxContext();
+        if (ctx && ctx.state === "running") {
+          ensureIntroOceanWaveSfx(0);
+        }
+      }
+      updateHUD();
+      drawLoop(performance.now());
+    }
+
+    function markAssetLoaded() {
+      if (gameBootStarted) return;
+      assetLoadDone++;
+      if (assetLoadDone > assetLoadTotal) assetLoadDone = assetLoadTotal;
+      const pct = Math.round((assetLoadDone / assetLoadTotal) * 100);
+      updateCenterPreloaderUI(pct);
+      if (assetLoadDone >= assetLoadTotal) {
+        window.setTimeout(launchGameAfterPreload, 160);
+      }
+    }
+
+    function preloadAllMediaAssets() {
+      updateCenterPreloaderUI(0);
+      bootFallbackTimer = window.setTimeout(() => {
+        launchGameAfterPreload();
+      }, 12000);
+      PRELOAD_IMAGE_PATHS.forEach((path) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().catch(() => {}).finally(markAssetLoaded);
+          } else {
+            markAssetLoaded();
+          }
+        };
+        img.onerror = markAssetLoaded;
+        img.src = path;
+        preloadedImageCache.push(img);
+      });
+    }
+
+    const assets = {
+      bgSea: new Image(),
+      bgUnderwater: new Image(),
+      sprites: { boy: new Image(), introBoy: new Image(), shark: new Image(), octopus: new Image() },
+      buildings: { b1: new Image(), b2: new Image(), b3: new Image() },
+      bossSprites: { crab: new Image(), lobster: new Image(), lanternfish: new Image() },
+      readyCount: 0,
+      initialized: false
+    };
+
+    function checkReady() {
+      assets.readyCount++;
+      if (assets.readyCount >= 12 && !assets.initialized) {
+        assets.initialized = true;
+        updateHUD();
+      }
+    }
+
+    assets.bgSea.onload = checkReady;
+    assets.bgSea.src = "./bg_sea.jfif";
+
+    assets.bgUnderwater.onload = checkReady;
+    assets.bgUnderwater.src = "./bg_underwater.jfif";
+
+    ["boy", "shark", "octopus"].forEach((key) => {
+      assets.sprites[key].onload = checkReady;
+      assets.sprites[key].src = `./${key}.png`;
+    });
+    assets.sprites.introBoy.onload = checkReady;
+    assets.sprites.introBoy.onerror = checkReady;
+    assets.sprites.introBoy.src = "./浩比_opening.png";
+
+    Object.entries({ b1: "building_shell_shop.png", b2: "building_coral_house.png", b3: "building_pearl_palace.png" }).forEach(([key, file]) => {
+      assets.buildings[key].onload = checkReady;
+      assets.buildings[key].onerror = checkReady;
+      assets.buildings[key].src = `./${file}`;
+    });
+
+    Object.entries({ crab: "boss_crab.png", lobster: "boss_lobster.png", lanternfish: "boss_lanternfish.png" }).forEach(([key, file]) => {
+      assets.bossSprites[key].onload = checkReady;
+      assets.bossSprites[key].onerror = checkReady;
+      assets.bossSprites[key].src = `./${file}`;
+    });
+
+    preloadAllMediaAssets();
+
+    const BUILDINGS = [
+      {
+        id: "shellShop",
+        key: "b1",
+        name: "貝殼商店",
+        x: 397.80223719228337,
+        y: 446.0067113180019,
+        width: 362.2787692878649,
+        triggerDist: 145,
+        unlockStage: 1
+      },
+      {
+        id: "archHouse",
+        key: "b2",
+        name: "珊瑚拱門小屋",
+        x: 4.544765907430559,
+        y: 460.7551602377061,
+        width: 407.6457576750943,
+        triggerDist: 140,
+        unlockStage: 2
+      },
+      {
+        id: "palace",
+        key: "b3",
+        name: "海底珍珠宮殿",
+        x: 208.24964905984544,
+        y: 285.48057746518566,
+        width: 333.07783097017943,
+        triggerDist: 150,
+        unlockStage: 3
+      }
+    ];
+
+    const BOSSES = [
+      { id: "boss-crab", key: "crab", name: "蟹阿金", x: 315, y: 430, size: 117.22238246325104 },
+      { id: "boss-lobster", key: "lobster", name: "龍瞎聾蝦", x: 70.35164699336954, y: 528.3524111836375, size: 123.1506275055082 },
+      { id: "boss-lanternfish", key: "lanternfish", x: 203.51646993369542, y: 251.35013566878695, size: 66.14802779820214 }
+    ];
+
+    const canvas = document.getElementById("world-canvas");
+    const ctx = canvas.getContext("2d");
+    let tick = 0;
+    let isPointerDown = false;
+    let activeNearBuilding = null;
+    let movementLocked = false;
+
+    function pointerToWorld(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - r.left) * (canvas.width / r.width),
+        y: (e.clientY - r.top) * (canvas.height / r.height)
+      };
+    }
+
+    function isOverActionControls(e) {
+      const controls = document.getElementById("bottom-controls");
+      const button = document.getElementById("action-button");
+      const r = button.getBoundingClientRect();
+      return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 &&
+        e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12 &&
+        !controls.classList.contains("intro-hidden");
+    }
+
+    function setMoveTarget(e) {
+      if (state.scene !== "underwater") return;
+      // Moving the pointer onto the HTML action button must not retarget the shark.
+      if (isOverActionControls(e)) return;
+      // Hold position after arrival so the player can move to and press Explore.
+      // Clicking/tapping another spot in the sea starts swimming again.
+      if (movementLocked && e.type !== "pointerdown") return;
+      if (e.type === "pointerdown") movementLocked = false;
+      const p = pointerToWorld(e);
+      state.targetX = Math.max(38, Math.min(392, p.x));
+      state.targetY = Math.max(220, Math.min(815, p.y));
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      isPointerDown = true;
+      setMoveTarget(e);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "mouse" || isPointerDown) {
+        setMoveTarget(e);
+      }
+    });
+
+    document.getElementById("action-button").addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+    });
+
+    window.addEventListener("pointerup", () => {
+      isPointerDown = false;
+    });
+
+    const introLines = [
+      { speaker: "黃色章魚", text: "浩比比~～你來啦！我是泡泡導遊！" },
+      { speaker: "黃色章魚", text: "要不要跟我一起去海底探險？一定很好玩ㄛ" }
+    ];
+    let introLineIndex = 0;
+    let transitionStart = 0;
+    let activeBoss = null;
+    let finalDialogueStep = 0;
+    let activePearlGameStopper = null;
+    let bossLineIndex = 0;
+    const BOSS_LINES = {
+      1: [
+        { speaker: "蟹阿金", text: "喀喀！我是貝殼商店的關主蟹阿金。想拿到第一份生日禮物，就來考考你的身手！" },
+        { speaker: "蟹阿金", text: "左右移動小鯊魚，避開漂流木，接住六顆珍珠。準備好了就出發！" }
+      ],
+      2: [
+        { speaker: "龍瞎聾蝦", text: "第二關歡迎來到珊瑚餐廳，我是龍瞎聾蝦，先選一間你喜歡的餐廳吧！" },
+        { speaker: "龍瞎聾蝦", text: "(過程中搞不好會出現隱藏黃金關卡喔!)" }
+      ],
+      3: [
+        { speaker: "燈燈燈燈~", text: "歡迎來到深海旅行站！我是燈燈燈燈~，選一個想去的行程吧！" }
+      ]
+    };
+
+    function drawBoss(key, cx, cy, size, flipX = false) {
+      const sprite = assets.bossSprites[key];
+      const floatPhase = { crab: 0, lobster: 1.8, lanternfish: 3.4 }[key] || 0;
+      cy += Math.sin(tick * 0.07 + floatPhase) * 3.5;
+      ctx.save();
+      if (flipX) {
+        ctx.translate(cx, 0);
+        ctx.scale(-1, 1);
+        ctx.translate(-cx, 0);
+      }
+      if (!sprite || !sprite.complete || !sprite.naturalWidth) {
+        const fallback = { crab: "🦀", lobster: "🦞", lanternfish: "🐡" }[key] || "🐙";
+        ctx.font = `${size}px serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(fallback, cx, cy);
+        ctx.restore();
+        return;
+      }
+      const scale = size / Math.max(sprite.naturalWidth, sprite.naturalHeight);
+      const w = sprite.naturalWidth * scale;
+      const h = sprite.naturalHeight * scale;
+      ctx.drawImage(sprite, cx - w / 2, cy - h / 2, w, h);
+      ctx.restore();
+    }
+
+    function startBossDialogue(stage) {
+      if (stage === 1 && state.shellGameDone) return;
+      activeBoss = ({ 1: "crab", 2: "lobster", 3: "lanternfish" })[stage];
+      bossLineIndex = 0;
+      const line = BOSS_LINES[stage][0];
+      setDialogue(line.speaker, line.text, `boss-${activeBoss}`);
+      if (stage === 1) state.boss1Seen = true;
+      if (stage === 2) state.boss2Seen = true;
+      if (stage === 3) state.boss3Seen = true;
+      saveState();
+    }
+
+    function startBubbleTransition() {
+      departedForAdventure = true;
+      stopIntroOceanWaveSfx(true);
+      playUnderTheSeaBgm({ startAtSeconds: 3, forceSeek: true });
+      state.scene = "transition";
+      transitionStart = performance.now();
+      const dialogueBox = document.getElementById("dialogue-box");
+      dialogueBox.classList.add("hidden");
+      dialogueBox.classList.remove("waiting-to-depart");
+      document.getElementById("intro-depart-button").classList.add("hidden");
+      updateHUD();
+    }
+
+    const ambientBubbles = Array.from({ length: 16 }, () => ({
+      x: Math.random() * 430,
+      y: Math.random() * 880,
+      r: 2.5 + Math.random() * 4,
+      s: 0.45 + Math.random() * 0.85
+    }));
+
+    const transitionBubbleImages = [
+      "transition_bubble_cluster.png",
+      "transition_bubble_center.png",
+      "transition_bubble_big.png",
+      "transition_bubble_topright.png",
+      "transition_bubble_small_a.png",
+      "transition_bubble_small_b.png",
+      "transition_bubble_small_c.png",
+      "transition_bubble_small_d.png",
+      "transition_bubble_small_e.png",
+      "transition_bubble_small_f.png"
+    ].map((file) => {
+      const image = new Image();
+      image.src = `./${file}`;
+      return image;
+    });
+    const transitionBubbleParticles = Array.from({ length: 38 }, (_, index) => {
+      const sprites = [4, 5, 6, 7, 8, 9, 3, 2, 1];
+      return {
+        sprite: sprites[index % sprites.length],
+        x: (index * 131 + 37) % 430,
+        startY: 850 - ((index * 211) % 1030),
+        delay: (index % 6) * 65,
+        speed: 0.32 + ((index * 17) % 30) / 100,
+        size: 34 + ((index * 43) % 52),
+        drift: 4 + (index % 9),
+        phase: index * 2.17,
+        rotation: ((index * 23) % 25) - 12
+      };
+    });
+    function drawLoop(now = 0) {
+      tick++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (state.scene === "intro" && gameBootStarted) {
+        const currentIntroElapsed = (now - (state.introStartedAt || now)) / 1000;
+        ensureIntroOceanWaveSfx(currentIntroElapsed);
+        if (assets.bgSea.complete && assets.bgSea.naturalWidth > 0) {
+          ctx.drawImage(assets.bgSea, 0, 0, canvas.width, canvas.height);
+        } else {
+          ctx.fillStyle = "#4ecdc4";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        const bob = Math.sin(tick * 0.08) * 4;
+        const introElapsed = (now - (state.introStartedAt || now)) / 1000;
+        if (introElapsed >= OCTOPUS_ENCOUNTER_SEC && !isWaveFadingOut && activeWaveNodes.length > 0) {
+          stopIntroOceanWaveSfx(false);
+        }
+        const rideProgress = Math.min(1, introElapsed / 4.2);
+        const boyX = -95 + rideProgress * 310;
+        const y = 470 - Math.min(1, introElapsed / 4.2) * 8;
+
+        // Pixel-like wave glints and wake keep the SUP visibly floating on open water.
+        for (let i = 0; i < 16; i++) {
+          const wx = ((i * 47 + tick * (0.65 + (i % 3) * 0.12)) % 500) - 30;
+          const wy = 382 + ((i * 31) % 260);
+          ctx.fillStyle = i % 4 === 0 ? "rgba(255,255,220,0.52)" : "rgba(219,250,255,0.30)";
+          ctx.fillRect(Math.round(wx), wy, i % 3 === 0 ? 22 : 12, 3);
+        }
+        const wakeX = boyX - 44;
+        ctx.fillStyle = "rgba(225, 251, 255, 0.66)";
+        ctx.fillRect(Math.round(wakeX - 10), Math.round(y + 29 + bob), 24, 3);
+        ctx.fillRect(Math.round(wakeX + 2), Math.round(y + 35 + bob), 32, 3);
+        ctx.fillStyle = "rgba(8, 93, 137, 0.28)";
+        ctx.beginPath();
+        ctx.ellipse(boyX + 4, y + 58 + bob, 39, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawCharacter("introBoy", boyX, y + bob, 148, 1);
+
+        const octopusProgress = Math.max(0, Math.min(1, (introElapsed - 4.2) / 1.1));
+        if (octopusProgress > 0) {
+          const guideX = 438 - octopusProgress * 88;
+          const guideY = 488 + Math.sin(tick * 0.12) * 7;
+          drawCharacter("octopus", guideX, guideY, 112, -1);
+          for (let i = 0; i < 4; i++) {
+            const bubbleY = guideY - 42 - ((tick * 1.4 + i * 19) % 58);
+            ctx.fillStyle = "rgba(235,255,255,0.78)";
+            ctx.fillRect(Math.round(guideX - 22 + i * 13), Math.round(bubbleY), 4, 4);
+          }
+        }
+
+        if (introElapsed >= 5.3 && !state.introDone) {
+          state.introDone = true;
+          document.getElementById("dialogue-box").classList.remove("hidden");
+          setDialogue(introLines[0].speaker, introLines[0].text, "octopus");
+        }
+      } else if (state.scene === "transition") {
+        if (assets.bgSea.complete && assets.bgSea.naturalWidth > 0) {
+          ctx.drawImage(assets.bgSea, 0, 0, canvas.width, canvas.height);
+        } else {
+          ctx.fillStyle = "#4ecdc4";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        const elapsed = Math.max(0, now - transitionStart);
+        const progress = Math.min(1, elapsed / 2400);
+        const sceneMix = Math.max(0, Math.min(1, (progress - 0.55) / 0.45));
+
+        if (sceneMix > 0 && assets.bgUnderwater.complete && assets.bgUnderwater.naturalWidth > 0) {
+          ctx.save();
+          ctx.globalAlpha = sceneMix;
+          ctx.drawImage(assets.bgUnderwater, 0, 0, canvas.width, canvas.height);
+          ctx.restore();
+        }
+        const overlayAlpha = progress * 0.7 * (1 - sceneMix);
+        ctx.fillStyle = `rgba(16, 43, 72, ${overlayAlpha})`;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (sceneMix > 0) {
+          ctx.save();
+          ctx.globalAlpha = sceneMix;
+          drawInteractiveBuildings();
+          ctx.restore();
+        }
+
+        transitionBubbleParticles.forEach((bubble) => {
+          const bubbleTime = elapsed - bubble.delay;
+          if (bubbleTime < 0) return;
+          const drift = Math.sin(bubbleTime * 0.002 + bubble.phase) * bubble.drift;
+          const x = bubble.x + drift;
+          const travelSpan = canvas.height + bubble.size * 1.5;
+          const risingY = bubble.startY - bubbleTime * bubble.speed;
+          const y = ((risingY + bubble.size / 2) % travelSpan + travelSpan) % travelSpan - bubble.size / 2;
+          const size = bubble.size;
+          const sprite = transitionBubbleImages[bubble.sprite];
+          if (!sprite || !sprite.complete || sprite.naturalWidth === 0) return;
+          ctx.save();
+          const bubbleFade = Math.max(0, 1 - Math.max(0, progress - 0.72) / 0.28);
+          ctx.globalAlpha = (0.72 + Math.sin(bubbleTime * 0.004 + bubble.phase) * 0.1) * bubbleFade;
+          ctx.imageSmoothingEnabled = false;
+          ctx.translate(x, y);
+          ctx.rotate(bubble.rotation * Math.PI / 180);
+          ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
+          ctx.restore();
+        });
+
+        if (progress >= 1) {
+          state.scene = "underwater";
+          state.playerX = 215;
+          state.playerY = 735;
+          state.targetX = 215;
+          state.targetY = 735;
+          octopusX = state.playerX - 58;
+          octopusY = state.playerY - 18;
+          document.getElementById("bottom-controls").classList.remove("intro-hidden");
+          document.getElementById("dialogue-box").classList.remove("hidden");
+          syncSceneDialogue();
+          saveState();
+        }      } else if (state.scene === "underwater") {
+        if (assets.bgUnderwater.complete && assets.bgUnderwater.naturalWidth > 0) {
+          ctx.drawImage(assets.bgUnderwater, 0, 0, canvas.width, canvas.height);
+        } else {
+          ctx.fillStyle = "#1b4965";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        drawInteractiveBuildings();
+
+        const dx = state.targetX - state.playerX;
+        const dy = state.targetY - state.playerY;
+        if (Math.abs(dx) > 1.5) {
+          state.facing = dx > 0 ? 1 : -1;
+        }
+        state.playerX += dx * 0.14;
+        state.playerY += dy * 0.14;
+
+        if (Math.hypot(dx, dy) > 12) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 248, 231, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(state.targetX, state.targetY, 10 + Math.sin(tick * 0.2) * 3, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        const swimBob = Math.sin(tick * 0.09) * 4;
+        const octopusTargetX = Math.max(34, Math.min(396, state.playerX - state.facing * 62));
+        const octopusTargetY = state.playerY - 18;
+        octopusX += (octopusTargetX - octopusX) * 0.12;
+        octopusY += (octopusTargetY - octopusY) * 0.12;
+        const octopusBob = Math.sin(tick * 0.11 + 1.4) * 6;
+        drawCharacter("octopus", octopusX, octopusY + octopusBob, 68, state.facing);
+        drawCharacter("shark", state.playerX, state.playerY + swimBob, 114, state.facing);
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+        ambientBubbles.forEach((b) => {
+          b.y -= b.s;
+          if (b.y < 110) b.y = 840;
+          ctx.beginPath();
+          ctx.arc(b.x + Math.sin(tick * 0.03 + b.y * 0.02) * 5, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        checkBuildingProximity();
+      }
+
+      requestAnimationFrame(drawLoop);
+    }
+
+    function drawInteractiveBuildings() {
+      const glowPulse = 0.55 + 0.45 * Math.sin(tick * 0.09);
+
+      BUILDINGS.forEach((b) => {
+        const sprite = assets.buildings[b.key];
+        const isCurrentTarget = b.unlockStage === state.stage;
+        const isNear = activeNearBuilding && activeNearBuilding.id === b.id;
+
+        if (sprite) {
+          const ratio = sprite.width / sprite.height;
+          const dw = b.width;
+          const dh = dw / ratio;
+
+          ctx.save();
+          if (isCurrentTarget || isNear) {
+            ctx.shadowColor = isNear ? "#fff2a6" : "#ffd95a";
+            ctx.shadowBlur = isNear ? 38 + glowPulse * 12 : 14 + glowPulse * 14;
+            ctx.drawImage(sprite, b.x - dw / 2, b.y - dh / 2, dw, dh);
+            // Redraw the crisp art over its shadow so only the transparent silhouette edge glows.
+            ctx.shadowBlur = 0;
+            ctx.drawImage(sprite, b.x - dw / 2, b.y - dh / 2, dw, dh);
+          } else {
+            ctx.drawImage(sprite, b.x - dw / 2, b.y - dh / 2, dw, dh);
+          }
+          ctx.restore();
+        }
+
+        if (b.unlockStage <= state.stage) {
+          const tagY = b.y - 82 + Math.sin(tick * 0.1) * 4;
+          drawTargetPin(b.x, tagY, isNear && isCurrentTarget ? "點擊探索！" : b.name);
+        }
+      });
+
+      const completedBossKeys = [];
+      if (state.shellGameDone) completedBossKeys.push("crab");
+      if (state.quizDone) completedBossKeys.push("lobster");
+      if (state.stage3Done) completedBossKeys.push("lanternfish");
+
+      const currentBossKey = activeNearBuilding?.id === "shellShop" && state.stage === 1
+        ? "crab"
+        : activeNearBuilding?.id === "archHouse" && state.stage === 2
+          ? "lobster"
+          : activeNearBuilding?.id === "palace" && state.stage === 3
+            ? "lanternfish"
+            : null;
+
+      [...new Set([...completedBossKeys, currentBossKey].filter(Boolean))].forEach((key) => {
+        const boss = BOSSES.find((item) => item.key === key);
+        drawBoss(boss.key, boss.x, boss.y, boss.size, key === "crab");
+      });
+
+    }
+
+    function drawTargetPin(x, y, label) {
+      ctx.save();
+      ctx.font = "bold 12px DotGothic16";
+      const textW = ctx.measureText(label).width + 18;
+      const pinX = Math.max(textW / 2 + 4, Math.min(canvas.width - textW / 2 - 4, x));
+      ctx.fillStyle = "rgba(15, 36, 62, 0.92)";
+      ctx.strokeStyle = "#ffd95a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(pinX - textW / 2, y - 13, textW, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffd95a";
+      ctx.beginPath();
+      ctx.moveTo(pinX - 5, y + 12);
+      ctx.lineTo(pinX + 5, y + 12);
+      ctx.lineTo(pinX, y + 18);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#fff8e7";
+      ctx.textAlign = "center";
+      ctx.fillText(label, pinX, y + 3);
+      ctx.restore();
+    }
+
+    function checkBuildingProximity() {
+      let closest = null;
+      let minDist = Infinity;
+
+      BUILDINGS.forEach((b) => {
+        const dist = Math.hypot(state.playerX - b.x, state.playerY - b.y);
+        if (dist < b.triggerDist && dist < minDist) {
+          minDist = dist;
+          closest = b;
+        }
+      });
+
+      activeNearBuilding = closest;
+      movementLocked = Boolean(closest);
+      if (closest?.id === "shellShop" && state.stage === 1 && !state.shellGameDone && !state.boss1Seen && !activeBoss) {
+        startBossDialogue(1);
+      } else if (closest?.id === "archHouse" && state.stage === 2 && !state.boss2Seen && !activeBoss) {
+        startBossDialogue(2);
+      } else if (closest?.id === "palace" && state.stage === 3 && !state.boss3Seen && !activeBoss) {
+        startBossDialogue(3);
+      }
+      const actionBtn = document.getElementById("action-button");
+      const actionLabel = document.getElementById("action-label");
+      const hint = document.getElementById("quest-hint");
+
+      if (closest) {
+        actionBtn.classList.add("ready");
+        actionLabel.textContent = "探索";
+        if (closest.id === "shellShop") {
+          hint.textContent = "已抵達【貝殼商店】！可直接點擊右下角「探索」";
+        } else {
+          hint.textContent = `已靠近【${closest.name}】，點擊「探索」查看`;
+        }
+      } else {
+        actionBtn.classList.remove("ready");
+        actionLabel.textContent = "探索";
+        if (state.stage === 1) {
+          hint.textContent = "移動游標/手指，操控小鯊魚前往發光的【貝殼商店】";
+        } else if (state.stage === 2 && !state.quizDone) {
+          hint.textContent = "第 2 關：前往發光的【珊瑚拱門小屋】找龍瞎聾蝦";
+        } else if (state.stage === 3 && !state.stage3Done) {
+          hint.textContent = "第 3 關：前往發光的【海底珍珠宮殿】找燈燈燈燈~";
+        } else {
+          hint.textContent = state.stage3Done ? "三份生日驚喜已集齊！" : "生日蛋糕已完成！前往珍珠宮殿開始最後一關";
+        }
+      }
+    }
+
+    function drawCharacter(key, cx, cy, size, facing = 1) {
+      const sprite = assets.sprites[key];
+      if (!sprite || !sprite.complete || sprite.naturalWidth === 0) return;
+
+      if (key !== "boy" && key !== "introBoy") {
+        ctx.fillStyle = "rgba(10, 25, 47, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + size * 0.36, size * 0.28, size * 0.08, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const scale = size / Math.max(sprite.naturalWidth, sprite.naturalHeight);
+      const dw = sprite.naturalWidth * scale;
+      const dh = sprite.naturalHeight * scale;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(facing, 1);
+      ctx.drawImage(sprite, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+    }
+
+    function setDialogue(speaker, text, portraitKey = "shark") {
+      document.getElementById("speaker-name").textContent = speaker;
+      document.getElementById("dialogue-text").textContent = text;
+      document.getElementById("dialogue-box").classList.remove("hidden");
+
+      const pCanvas = document.getElementById("portrait-canvas");
+      const pCtx = pCanvas.getContext("2d");
+      pCtx.clearRect(0, 0, 64, 64);
+      if (portraitKey.startsWith("boss-")) {
+        const sprite = assets.bossSprites[portraitKey.slice(5)];
+        if (sprite?.complete && sprite.naturalWidth) {
+          const scale = Math.max(56 / sprite.naturalWidth, 56 / sprite.naturalHeight);
+          const w = sprite.naturalWidth * scale;
+          const h = sprite.naturalHeight * scale;
+          pCtx.imageSmoothingEnabled = false;
+          pCtx.drawImage(sprite, (64 - w) / 2, (64 - h) / 2, w, h);
+        }
+        return;
+      }
+      const sprite = assets.sprites[portraitKey];
+      if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+        const scale = Math.max(56 / sprite.naturalWidth, 56 / sprite.naturalHeight);
+        const w = sprite.naturalWidth * scale;
+        const h = sprite.naturalHeight * scale;
+        pCtx.imageSmoothingEnabled = false;
+        pCtx.drawImage(sprite, (64 - w) / 2, (64 - h) / 2, w, h);
+      }
+    }
+
+    function advanceDialogue() {
+      if (state.scene === "intro") {
+        if (introLineIndex >= introLines.length - 1) return;
+        introLineIndex++;
+        if (introLineIndex < introLines.length) {
+          const line = introLines[introLineIndex];
+          setDialogue(line.speaker, line.text, "octopus");
+          if (introLineIndex === introLines.length - 1) {
+            document.getElementById("dialogue-box").classList.add("waiting-to-depart");
+            document.getElementById("intro-depart-button").classList.remove("hidden");
+          }
+        }
+        return;
+      }
+      if (state.scene === "underwater") {
+        if (activeBoss) {
+          bossLineIndex++;
+          const stage = ({ crab: 1, lobster: 2, lanternfish: 3 })[activeBoss];
+          if (stage === 1 && state.shellGameDone) {
+            activeBoss = null;
+            document.getElementById("dialogue-box").classList.add("hidden");
+            syncSceneDialogue();
+            return;
+          }
+          const lines = BOSS_LINES[stage];
+          if (bossLineIndex < lines.length) {
+            const line = lines[bossLineIndex];
+            setDialogue(line.speaker, line.text, `boss-${activeBoss}`);
+          } else {
+            activeBoss = null;
+            document.getElementById("dialogue-box").classList.add("hidden");
+            if (stage === 1) openPearlMinigame();
+            else if (stage === 2) openRestaurantPicker();
+            else openJourneyPicker();
+          }
+          return;
+        }
+        if (state.stage3Done && finalDialogueStep === 1) {
+          finalDialogueStep = 2;
+          setDialogue("黃色章魚", "祝你生日快樂！希望你今天玩得開心，往後每一天都開心~", "octopus");
+          return;
+        }
+        document.getElementById("dialogue-box").classList.add("hidden");
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById("game-title").textContent = `${CONFIG.heroName}的生日大冒險`;
+      const sub = document.getElementById("chapter-sub");
+      if (state.scene === "intro") {
+        sub.textContent = "序章 · SUP 海上旅程";
+      } else if (state.scene === "transition") {
+        sub.textContent = "序章 · 泡沫變身中";
+      } else if (state.stage === 1) {
+        sub.textContent = "第 1 關 · 貝殼商店珍珠挑戰";
+      } else if (state.stage === 2 && !state.quizDone) {
+        sub.textContent = "第 2 關 · 餐廳默契大考驗";
+      } else if (state.stage === 3 && !state.stage3Done) {
+        sub.textContent = "第 3 關 · 深海行程挑戰";
+      } else {
+        sub.textContent = state.stage3Done ? "生日冒險完成 · 獲得最終神秘大禮" : "第 2 關完成 · 獲得幸福巧克力顆粒蛋糕";
+      }
+    }
+
+    function syncSceneDialogue() {
+      if (state.scene === "intro") {
+        introLineIndex = 0;
+        setDialogue(introLines[0].speaker, introLines[0].text, "boy");
+      } else if (state.stage === 1) {
+        const message = state.shellGameDone
+          ? "六顆珍珠都收集好了！先拍照記錄這份生日驚喜，再去珊瑚拱門小屋找龍瞎聾蝦。"
+          : "哇！變成戴蛙鏡的小鯊魚了！右邊那間【貝殼商店】正在發光，快移動過去按「探索」吧！";
+        setDialogue(`小鯊魚 ${CONFIG.heroName}`, message, "shark");
+      } else if (state.stage === 2 && !state.quizDone) {
+        setDialogue(
+          "蟹阿金",
+          "恭喜拿到【貓貓蟲吊飾】！珊瑚拱門小屋正在發光，龍瞎聾蝦在那裡等你挑戰他!。",
+          "boss-crab"
+        );
+      } else {
+        if (state.stage3Done) {
+          finalDialogueStep = 1;
+          setDialogue("黃色章魚", "三份生日驚喜都收集完成了！謝謝你陪我冒險！", "octopus");
+        } else {
+          setDialogue("龍瞎聾蝦", "生日蛋糕也完成了！珍珠宮殿正在發光，去找燈燈燈燈~吧！", "boss-lobster");
+        }
+      }
+    }
+
+    function handleInteract() {
+      if (state.scene === "intro") {
+        startBubbleTransition();
+        return;
+      }
+      if (state.scene !== "underwater") return;
+      if (activeBoss) return;
+
+      if (!activeNearBuilding) {
+        setDialogue(
+          "探索提示",
+          "移動滑鼠或手指讓小鯊魚靠近發光的建築物（第一站：右邊的貝殼商店），再點擊右下角「探索」鍵！",
+          "shark"
+        );
+        return;
+      }
+
+      // 當點擊探索時，將目標設為當前位置，讓鯊魚定格不動
+      state.targetX = state.playerX;
+      state.targetY = state.playerY;
+
+      if (activeNearBuilding.id === "shellShop") {
+        if (!state.shellGameDone) {
+          if (!state.boss1Seen) startBossDialogue(1);
+          else openPearlMinigame();
+        } else if (!state.photo1Done) {
+          openPhoto1Modal();
+        } else {
+          setDialogue(`小鯊魚 ${CONFIG.heroName}`, "貓貓蟲吊飾已經收進背包了！珊瑚拱門小屋正在發光，去找龍瞎聾蝦吧！", "shark");
+        }
+      } else if (activeNearBuilding.id === "archHouse") {
+        if (state.stage < 2) {
+          setDialogue(
+            "珊瑚拱門小屋",
+            "門上的珊瑚鎖還沒解開！先去右邊發光的【貝殼商店】完成第 1 關挑戰吧！",
+            "octopus"
+          );
+        } else if (!state.quizDone) {
+          if (!state.boss2Seen) startBossDialogue(2);
+          else openRestaurantPicker();
+        } else {
+          setDialogue(
+            "珊瑚拱門小屋",
+            `謝謝你來到【${state.selectedRestaurant || "珊瑚餐廳"}】！生日蛋糕已經做好囉！`,
+            "boss-lobster"
+          );
+        }
+      } else if (activeNearBuilding.id === "palace") {
+        if (state.stage < 3) {
+          setDialogue("海底珍珠宮殿", "珍珠宮殿的門還沒打開！先完成珊瑚拱門小屋的生日蛋糕挑戰吧。", "octopus");
+        } else if (state.stage3Done) {
+          if (!state.finalGiftClaimed) openThirdRewardModal();
+          else if (!state.finalPhotoDone) openFinalPhotoModal();
+          else openAdventureRecap();
+        } else if (!state.boss3Seen) {
+          startBossDialogue(3);
+        } else {
+          openJourneyPicker();
+        }
+      }
+    }
+
+    function openPearlMinigame() {
+      if (state.shellGameDone) {
+        if (!state.photo1Done) openPhoto1Modal();
+        return;
+      }
+      if (activePearlGameStopper) return;
+      clearSpecialPauseMode();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+
+      content.innerHTML = `
+        <h2>🐚 貝殼商店挑戰：深海接珍珠</h2>
+        <p>左右滑動或點擊畫面控制小鯊魚，<b>避開漂流木</b>並接住 <b>6 顆珍珠</b>！</p>
+        <canvas id="minigame-canvas" width="320" height="270"></canvas>
+        <div id="mg-status" style="font-size:15px; font-weight:bold; color:#1f487e;">已接住珍珠：0 / 6</div>
+        <span class="skip-link" onclick="closeModal()">暫時離開貝殼商店</span>
+      `;
+
+      const mgCanvas = document.getElementById("minigame-canvas");
+      const mCtx = mgCanvas.getContext("2d");
+      let sharkX = 160;
+      let sharkDir = 1;
+      let caught = 0;
+      let running = true;
+      activePearlGameStopper = () => {
+        running = false;
+        activePearlGameStopper = null;
+      };
+      let hitFlash = 0;
+
+      const items = [];
+      for (let i = 0; i < 7; i++) {
+        items.push({
+          x: 28 + Math.random() * 264,
+          y: -40 - i * 65,
+          type: i % 3 === 0 ? "wood" : "pearl",
+          speed: 2.3 + Math.random() * 1.4,
+          rot: (Math.random() - 0.5) * 0.3
+        });
+      }
+
+      function moveMiniShark(e) {
+        const rect = mgCanvas.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) * (320 / rect.width);
+        const clamped = Math.max(34, Math.min(286, nx));
+        if (Math.abs(clamped - sharkX) > 1) {
+          sharkDir = clamped > sharkX ? 1 : -1;
+        }
+        sharkX = clamped;
+      }
+
+      mgCanvas.addEventListener("pointerdown", moveMiniShark);
+      mgCanvas.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "mouse" || e.buttons > 0) moveMiniShark(e);
+      });
+
+      function mgLoop() {
+        if (!running) return;
+        mCtx.clearRect(0, 0, 320, 270);
+
+        const grad = mCtx.createLinearGradient(0, 0, 0, 270);
+        grad.addColorStop(0, "#2389b8");
+        grad.addColorStop(1, "#0f3d5e");
+        mCtx.fillStyle = grad;
+        mCtx.fillRect(0, 0, 320, 270);
+
+        mCtx.fillStyle = "rgba(255, 255, 255, 0.16)";
+        for (let y = 24; y < 260; y += 44) {
+          mCtx.fillRect(((Date.now() * 0.045 + y * 2) % 360) - 40, y, 56, 3);
+        }
+
+        if (hitFlash > 0) {
+          hitFlash--;
+          mCtx.fillStyle = "rgba(230, 57, 70, 0.28)";
+          mCtx.fillRect(0, 0, 320, 270);
+        }
+
+        const sharkY = 218;
+        const sharkSprite = assets.sprites.shark;
+        if (sharkSprite && sharkSprite.complete && sharkSprite.naturalWidth > 0) {
+          mCtx.save();
+          mCtx.translate(sharkX, sharkY);
+          mCtx.scale(sharkDir, 1);
+          mCtx.drawImage(sharkSprite, -36, -36, 72, 72);
+          mCtx.restore();
+        } else {
+          mCtx.fillStyle = "#5fa8d3";
+          mCtx.fillRect(sharkX - 24, sharkY - 16, 48, 32);
+        }
+
+        items.forEach((it) => {
+          it.y += it.speed;
+          if (it.y > 290) {
+            it.y = -25 - Math.random() * 50;
+            it.x = 26 + Math.random() * 268;
+          }
+
+          if (it.type === "pearl") {
+            mCtx.save();
+            mCtx.shadowColor = "#ffe680";
+            mCtx.shadowBlur = 10;
+            mCtx.fillStyle = "#fffdf5";
+            mCtx.beginPath();
+            mCtx.arc(it.x, it.y, 10, 0, Math.PI * 2);
+            mCtx.fill();
+            mCtx.strokeStyle = "#f5b727";
+            mCtx.lineWidth = 2.5;
+            mCtx.stroke();
+            mCtx.fillStyle = "#ffffff";
+            mCtx.fillRect(it.x - 4, it.y - 4, 3, 3);
+            mCtx.restore();
+          } else {
+            mCtx.save();
+            mCtx.translate(it.x, it.y);
+            mCtx.rotate(it.rot);
+            mCtx.fillStyle = "#6f4518";
+            mCtx.fillRect(-20, -7, 40, 14);
+            mCtx.fillStyle = "#a47148";
+            mCtx.fillRect(-16, -4, 32, 4);
+            mCtx.strokeStyle = "#3d220a";
+            mCtx.lineWidth = 2;
+            mCtx.strokeRect(-20, -7, 40, 14);
+            mCtx.restore();
+          }
+
+          if (Math.abs(it.x - sharkX) < 34 && Math.abs(it.y - sharkY) < 28) {
+            it.y = -35 - Math.random() * 40;
+            it.x = 26 + Math.random() * 268;
+
+            if (it.type === "pearl") {
+              caught++;
+              state.pearls++;
+              updateHUD();
+              const statusEl = document.getElementById("mg-status");
+              if (statusEl) statusEl.textContent = `已接住珍珠：${caught} / 6`;
+
+              if (caught >= 6) {
+                running = false;
+                activePearlGameStopper?.();
+                state.shellGameDone = true;
+                activeBoss = null;
+                document.getElementById("dialogue-box").classList.add("hidden");
+                state.boss1Seen = true;
+                if (state.gifts < 1) state.gifts = 1;
+
+                saveState();
+                setTimeout(() => openRewardModal(), 350);
+              }
+            } else {
+              hitFlash = 10;
+              caught = Math.max(0, caught - 1);
+              const statusEl = document.getElementById("mg-status");
+              if (statusEl) statusEl.textContent = `撞到漂流木！珍珠退回：${caught} / 6`;
+            }
+          }
+        });
+
+        requestAnimationFrame(mgLoop);
+      }
+      mgLoop();
+    }
+
+    const QUIZ_QUESTIONS = [
+      { q: "袁「不」具有下列哪個特質？", a: ["情商低", "聰明", "美麗"], correct: 0 },
+      { q: "如果可以一起去出國，第一站要去哪裡？", a: ["冰島", "日本", "西班牙"], correct: 1 },
+      { q: "哪一盆植物最晚來我們家？", a: ["綠巨人", "獨角獸", "骨碎補"], correct: 2 },
+      { q: "下列哪個不是我們家洗衣服要注意的事項？", a: ["深色淺色要分開", "將貼身衣物挑出來", "針織材質裝洗衣袋"], correct: 0 },
+      { q: "袁玩剪刀時頭布會出什麼？", a: ["石頭", "布", "剪刀"], correct: 2 },
+      { q: "明天生日適合做什麼？", a: ["跟鄭ㄐ蔚接吻", "跟袁長老大吵架", "睡覺一整天"], correct: 1 }
+    ];
+    const INGREDIENTS = ["巧克力", "讚讚奶油", "布丁"];
+
+    function pixelIngredientArt(index) {
+      const assets = [
+        { src: "第二關_巧克力.png", alt: "巧克力" },
+        { src: "第二關_奶油.png", alt: "奶油" },
+        { src: "第二關_布丁.png", alt: "布丁" }
+      ];
+      const item = assets[index] || assets[0];
+      return `<img class="second-ingredient-art" src="./${item.src}" alt="像素${item.alt}" />`;
+    }
+
+    function pixelBirthdayCake() {
+      return `<img class="second-reward-cake" src="./蛋糕素材_去背.png" alt="像素生日蛋糕捲" />`;
+    }
+    let quizIndex = 0;
+    let quizCorrect = 0;
+    let quizIngredients = [];
+
+    function openRestaurantPicker() {
+      clearSpecialPauseMode();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      const restaurants = ["双黃", "尋找小餐館", "Hello Lily", "Q比"];
+      content.innerHTML = `
+        <h2>🦞 選一間餐廳</h2>
+        <p>選一間你最～～～想吃的吧，好期待ㄛ！</p>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:340px;margin:10px auto">${restaurants.map(name => `<button class="btn-primary" style="width:100%;margin:0" onclick="chooseRestaurant('${name}')">${name}</button>`).join("")}</div>
+        <span class="skip-link" onclick="closeModal()">等一下再選</span>
+      `;
+    }
+
+    function chooseRestaurant(name) {
+      state.selectedRestaurant = name;
+      state.mealFinished = false;
+      state.mealPhoto = "";
+      state.challengePhoto = "";
+      saveState();
+      openMealWelcome();
+    }
+
+    function openMealWelcome() {
+      clearSpecialPauseMode();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.innerHTML = `
+        <h2>前往用餐</h2>
+        <p>歡迎來到【${state.selectedRestaurant}】！先好好享用餐點，祝你吃得愉快，要吃飽飽喔~</p>
+        ${pixelMealPlate()}
+        <button class="btn-primary" onclick="finishMeal()">用餐完畢</button>
+      `;
+    }
+
+    function pixelMealPlate() {
+      return `<img src="./義大利麵.png" alt="像素義大利麵" style="display:block;width:150px;height:130px;object-fit:contain;margin:4px auto;image-rendering:pixelated" />`;
+    }
+
+    function finishMeal() {
+      state.mealFinished = true;
+      saveState();
+      openSecondPhoto("meal");
+    }
+
+    function openSecondPhoto(kind) {
+      setPausedForSpecialMode("photo", true);
+      const isMealPhoto = kind === "meal";
+      const photo = isMealPhoto ? state.mealPhoto : state.challengePhoto;
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.innerHTML = `
+        <h2>📸 ${isMealPhoto ? "餐廳用餐留念" : "生日蛋糕獲得後拍照"}</h2>
+        <p>${isMealPhoto ? "和餐點或餐廳招牌拍張照片，留下今天的用餐回憶吧。" : "恭喜獲得生日蛋糕！現在和生日蛋糕拍張紀念照，記錄這段冒險。"}</p>
+        <div class="photo-box"><img src="${photo || ""}" alt="${photo ? "已選擇的照片" : "等待拍照"}" /></div>
+        <input type="file" id="second-photo-input" accept="image/*" style="display:none" onchange="handleSecondPhotoUpload(event, '${kind}')" />
+        <button class="btn-primary" onclick="document.getElementById('second-photo-input').click()">📷 拍攝 / 選擇照片</button>
+        ${photo ? `<br><button class="btn-primary" style="background:#8ac926;color:#fff" onclick="completeSecondPhoto('${kind}')">${isMealPhoto ? "拍照完成，繼續冒險" : "照片完成，繼續冒險"}</button>` : "<p style='color:#9b473f'>請先完成拍照，再繼續下一步。</p>"}
+      `;
+    }
+
+    function handleSecondPhotoUpload(e, kind) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          const scale = Math.min(1, 500 / img.width);
+          c.width = img.width * scale;
+          c.height = img.height * scale;
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          const data = c.toDataURL("image/jpeg", 0.72);
+          if (kind === "meal") state.mealPhoto = data;
+          else state.challengePhoto = data;
+          saveState();
+          openSecondPhoto(kind);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function completeSecondPhoto(kind) {
+      if (kind === "meal") {
+        openHiddenChallengeIntro();
+        return;
+      }
+      state.challengePhotoDone = true;
+      saveState();
+      closeModal();
+      syncSceneDialogue();
+    }
+
+    function openHiddenChallengeIntro() {
+      clearSpecialPauseMode();
+      playJackpotSfx();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.innerHTML = `
+        <h2>✨ 等等！觸發隱藏關卡！</h2>
+        <p>龍瞎聾蝦準備了「默契大考驗」！六題中答對三題，就能收集三種食材，完成生日蛋糕。</p>
+        <button class="btn-primary" onclick="startCompatibilityQuiz()">進入隱藏關卡</button>
+      `;
+    }
+
+    function startCompatibilityQuiz() {
+      quizIndex = 0;
+      quizCorrect = 0;
+      quizIngredients = [];
+      state.quizAttemptScore = 0;
+      state.challengePhoto = "";
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      clearSpecialPauseMode();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      if (quizIndex >= QUIZ_QUESTIONS.length) {
+        state.quizAttemptScore = quizCorrect;
+        saveState();
+        if (quizCorrect >= 3) {
+          state.quizDone = true;
+          state.stage = 3;
+          if (state.gifts < 2) state.gifts = 2;
+          saveState();
+          openCakeRewardModal();
+        } else {
+          openSecondQuizRetry(quizCorrect);
+        }
+        return;
+      }
+      const item = QUIZ_QUESTIONS[quizIndex];
+      content.innerHTML = `
+        <h2>🦞 默契大考驗 ${quizIndex + 1}/6</h2>
+        <p>答對 ${quizCorrect} 題／需要 3 題</p>
+        <p><b>${item.q}</b></p>
+        <div>${item.a.map((answer, index) => `<button class="btn-primary" onclick="answerQuiz(${index})">${answer}</button>`).join(" ")}</div>
+        <p style="color:#8c7361">食材：${quizIngredients.length ? quizIngredients.join("、") : "尚未收集"}</p>
+      `;
+    }
+
+    function answerQuiz(answerIndex) {
+      const item = QUIZ_QUESTIONS[quizIndex];
+      if (answerIndex === item.correct) {
+        playCorrectSfx();
+        quizCorrect++;
+        if (quizIngredients.length < INGREDIENTS.length) quizIngredients.push(INGREDIENTS[quizIngredients.length]);
+      } else {
+        playWrongSfx();
+      }
+      quizIndex++;
+      renderQuizQuestion();
+    }
+
+    function openSecondQuizRetry(score) {
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.innerHTML = `<h2>再和龍瞎聾蝦挑戰一次吧！</h2><p>這次答對 ${score} 題，至少需要 3 題。用餐照片已經留下，可以重新挑戰。</p><button class="btn-primary" onclick="startCompatibilityQuiz()">重新挑戰六題</button>`;
+    }
+
+    function openCakeRewardModal() {
+      clearSpecialPauseMode();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.innerHTML = `<h2>🎂 恭喜完成默契大考驗！</h2><p>答對 ${Math.max(quizCorrect, state.quizAttemptScore)} 題，集齊三種食材，生日蛋糕完成！</p><div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">${INGREDIENTS.map((_,index)=>`<div style="min-width:78px;padding:6px;background:#fffdf4;border:2px solid #e2cfa5;border-radius:10px">${pixelIngredientArt(index)}</div>`).join("")}</div>${pixelBirthdayCake()}<h3>獲得【${CONFIG.gift2Name}】！</h3><button class="btn-primary" onclick="claimCakeReward()">收下蛋糕，前往拍照</button>`;
+    }
+
+    function claimCakeReward() {
+      state.cakeClaimed = true;
+      saveState();
+      closeModal();
+      openSecondPhoto("challenge");
+    }
+
+    function openJourneyPicker() {
+      clearSpecialPauseMode();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      const journeys = ["回家觀看國定殺戮日", "去大立百貨空中樂園", "夢時代摩天輪"];
+      content.innerHTML = `<h2>燈籠魚的行程選擇</h2><p>選一個最想體驗的行程</p><div>${journeys.map(name=>`<button class="btn-primary" onclick="chooseJourney('${name}')">${name}</button>`).join(" ")}</div>`;
+    }
+
+    function chooseJourney(name) {
+      state.selectedJourney = name;
+      state.thirdQuizDone = false;
+      state.thirdQuizPassed = false;
+      state.thirdQuizScore = 0;
+      state.revivalCount = 0;
+      state.journeyPhoto = "";
+      state.journeyPhotoDone = false;
+      saveState();
+      openJourneyDeparture();
+    }
+
+    function openJourneyDeparture() {
+      clearSpecialPauseMode();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.innerHTML = `<h2>🎒 準備出發！</h2><p>我們要前往「${state.selectedJourney}」囉！祝你玩得愉快，好好享受這趟生日行程，留下最棒的回憶吧！</p><button class="btn-primary" onclick="openJourneyPhotoModal()">結束行程！好好玩喔，拍張照片留念吧 📸</button>`;
+    }
+
+    function openJourneyPhotoModal() {
+      setPausedForSpecialMode("photo", true);
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.innerHTML = `
+        <h2>📸 行程紀念照</h2>
+        <p>紀錄一下現在的心情吧!</p>
+        <div class="photo-box">${state.journeyPhoto ? `<img src="${state.journeyPhoto}" alt="行程紀念照" />` : `<span style="color:#9b473f">尚未拍照</span>`}</div>
+        <input type="file" id="journey-photo-input" accept="image/*" style="display:none" onchange="handleJourneyPhotoUpload(event)" />
+        <button class="btn-primary" onclick="document.getElementById('journey-photo-input').click()">📷 拍攝 / 選擇照片</button>
+        ${state.journeyPhoto ? '<br><button class="btn-primary" style="background:#8ac926;color:#fff" onclick="completeJourney()">結束行程，進入最終挑戰</button>' : '<p style="color:#9b473f">請先拍下行程紀念照。</p>'}
+      `;
+    }
+
+    function handleJourneyPhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 500 / img.width);
+          const photoCanvas = document.createElement("canvas");
+          photoCanvas.width = Math.max(1, Math.round(img.width * scale));
+          photoCanvas.height = Math.max(1, Math.round(img.height * scale));
+          photoCanvas.getContext("2d").drawImage(img, 0, 0, photoCanvas.width, photoCanvas.height);
+          state.journeyPhoto = photoCanvas.toDataURL("image/jpeg", 0.72);
+          saveState();
+          openJourneyPhotoModal();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function completeJourney() {
+      if (!state.journeyPhoto) return;
+      state.journeyPhotoDone = true;
+      saveState();
+      openFinalChallengeIntro();
+    }
+
+    function openFinalChallengeIntro() {
+      clearSpecialPauseMode();
+      playJackpotSfx();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.innerHTML = `
+        <h2>燈燈燈燈~的最終挑戰邀請</h2>
+        <img src="./boss_lanternfish.png" alt="燈燈燈燈~" style="display:block;width:140px;height:140px;object-fit:contain;image-rendering:pixelated;margin:8px auto">
+        <p>行程結束啦！我準備了五題「生日禮物保衛戰」，至少答對四題才能通關，守住最後的生日禮物！準備好了嗎？</p>
+        <button class="btn-primary" onclick="startThirdQuiz()">開始生日禮物保衛戰</button>
+      `;
+    }
+    const THIRD_VIDEO_QUESTIONS = [
+      { q: "影片中的主角那天在馬路上遇到什麼動物？", a: ["狗", "雞", "貓"], correct: 1 },
+      { q: "號碼牌到底是幾號？", a: ["134號", "17號", "我們沒有拿到號碼牌"], correct: 0 },
+      { q: "唯李安在唱哪首歌？", a: ["如果可以", "還是會", "女孩"], correct: 2 },
+      { q: "下列哪一項不是我們車的特徵？", a: ["坐墊沒破掉", "銀色的車", "來自嘎嘎車行"], correct: 1 },
+      { q: "郭靜文有憂鬱症，但是其實...?", a: ["我的女朋友比較正", "羅威妹妹比較正", "陽明高中都沒有地震"], correct: 1 }
+    ];
+    let thirdQuizIndex = 0;
+    let thirdQuizCorrect = 0;
+
+    function startThirdQuiz() {
+      thirdQuizIndex = 0;
+      thirdQuizCorrect = 0;
+      renderThirdQuizQuestion();
+    }
+
+    function renderThirdQuizQuestion() {
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      if (thirdQuizIndex >= THIRD_VIDEO_QUESTIONS.length) {
+        state.thirdQuizDone = true;
+        state.thirdQuizScore = thirdQuizCorrect;
+        state.thirdQuizPassed = thirdQuizCorrect >= 4;
+        saveState();
+        if (state.thirdQuizPassed) awardThirdStage();
+        else openRevivalChallenge();
+        return;
+      }
+      setPausedForSpecialMode("third_video", true);
+      const q = THIRD_VIDEO_QUESTIONS[thirdQuizIndex];
+      content.innerHTML = `<h2>生日禮物保衛戰 ${thirdQuizIndex + 1}/5</h2><p>行程：${state.selectedJourney}　答對 ${thirdQuizCorrect} 題／需要 4 題</p><video id="third-quiz-video-el" class="third-quiz-video" controls playsinline preload="metadata"><source src="./第三關題目/影片${thirdQuizIndex + 1}.mp4" type="video/mp4">目前瀏覽器無法播放這段影片。</video><p><b>${q.q}</b></p><div>${q.a.map((answer,index)=>`<button class="btn-primary" onclick="answerThirdQuiz(${index})">${answer}</button>`).join("")}</div>`;
+    }
+
+    function answerThirdQuiz(answerIndex) {
+      if (answerIndex === THIRD_VIDEO_QUESTIONS[thirdQuizIndex].correct) {
+        playCorrectSfx();
+        thirdQuizCorrect++;
+      } else {
+        playWrongSfx();
+      }
+      thirdQuizIndex++;
+      renderThirdQuizQuestion();
+    }
+
+    function openRevivalChallenge() {
+      state.revivalCount = 0;
+      saveState();
+      renderRevivalChallenge();
+    }
+
+    function renderRevivalChallenge() {
+      clearSpecialPauseMode();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.innerHTML = `<h2>🫧 復活挑戰！</h2><p>答對 ${state.thirdQuizScore} 題，還差一點點！生日禮物保衛戰需要答對四題。對小章魚大喊「我愛你！」三次，就能復活並領取最後獎勵。</p><div style="display:flex;justify-content:center;align-items:center;gap:12px;margin:8px"><img src="./octopus.png" alt="小章魚" style="width:82px;height:82px;object-fit:contain;image-rendering:pixelated"><strong style="font-size:18px;color:#1f487e">${state.revivalCount}/3</strong></div><button class="btn-primary" onclick="shoutLove()">大聲說「我愛你！」</button>`;
+    }
+
+    function shoutLove() {
+      state.revivalCount = Math.min(3, state.revivalCount + 1);
+      if (state.revivalCount >= 3) {
+        state.revivalDone = true;
+        awardThirdStage();
+      } else {
+        saveState();
+        renderRevivalChallenge();
+      }
+    }
+
+    function awardThirdStage() {
+      state.stage3Done = true;
+      state.stage = 3;
+      state.gifts = Math.max(state.gifts, 3);
+      saveState();
+      openThirdRewardModal();
+    }
+
+    function pixelPrizeBox() {
+      const bubbles = [
+        { src: "final_bubble_small.png", x: -146, y: -68, size: 58, delay: 0, turn: -18 },
+        { src: "final_bubble_medium.png", x: -102, y: -145, size: 76, delay: .025, turn: 14 },
+        { src: "final_bubble_tiny.png", x: -22, y: -158, size: 46, delay: .05, turn: -12 },
+        { src: "final_bubble_large.png", x: 72, y: -148, size: 70, delay: .075, turn: 20 },
+        { src: "final_bubble_medium.png", x: 142, y: -92, size: 82, delay: .1, turn: -14 },
+        { src: "final_bubble_small.png", x: 150, y: 4, size: 54, delay: .125, turn: 12 },
+        { src: "final_bubble_large.png", x: 126, y: 100, size: 72, delay: .15, turn: -16 },
+        { src: "final_bubble_tiny.png", x: 42, y: 148, size: 50, delay: .175, turn: 18 },
+        { src: "final_bubble_medium.png", x: -56, y: 148, size: 68, delay: .2, turn: -20 },
+        { src: "final_bubble_large.png", x: -132, y: 108, size: 78, delay: .225, turn: 16 },
+        { src: "final_bubble_small.png", x: -150, y: 18, size: 50, delay: .25, turn: -10 },
+        { src: "final_bubble_tiny.png", x: -112, y: -28, size: 46, delay: .275, turn: 22 },
+        { src: "final_bubble_medium.png", x: 96, y: -28, size: 62, delay: .3, turn: -16 },
+        { src: "final_bubble_small.png", x: 88, y: 62, size: 48, delay: .325, turn: 14 },
+        { src: "final_bubble_tiny.png", x: -70, y: 66, size: 44, delay: .35, turn: -18 },
+        { src: "final_bubble_medium.png", x: 24, y: -82, size: 54, delay: .375, turn: 12 }
+      ];
+      return `<div class="pixel-prize" aria-label="泡泡散開，禮物浮現">
+        <div class="prize-bubbles" aria-hidden="true">
+          ${bubbles.map((bubble) => `<img class="prize-bubble" src="./${bubble.src}" style="--bubble-x:${bubble.x}px;--bubble-y:${bubble.y}px;--bubble-size:${bubble.size}px;--bubble-delay:${bubble.delay}s;--bubble-turn:${bubble.turn}deg" alt="" />`).join("")}
+        </div>
+        <img class="final-gift-art" src="./final_gift.png" alt="像素風藍粉色禮物盒" />
+      </div>`;
+    }
+
+    function openThirdRewardModal() {
+      clearSpecialPauseMode();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.innerHTML = `<h2>深海生日禮物出現了！</h2><p>咦？好多泡泡，裡面藏著什麼呢？</p>${pixelPrizeBox()}<div class="final-gift-reward-copy"><h3>獲得最終大禮（不准不喜歡）！</h3><button class="btn-primary" onclick="claimFinalWallet()">收下禮物，拍下最後一張照片</button></div>`;
+    }
+
+    function claimFinalWallet() {
+      state.finalGiftClaimed = true;
+      saveState();
+      openFinalPhotoModal();
+    }
+
+    function openFinalPhotoModal() {
+      setPausedForSpecialMode("photo", true);
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.classList.remove("recap-modal");
+      content.innerHTML = `
+        <h2>📸 最後的深海合照</h2>
+        <p>恭喜完成深海冒險！拍下今天最後一張照片，就能回顧五段生日旅程。</p>
+        <div class="photo-box"><img src="${state.finalPhoto || ""}" alt="等待最後合照" /></div>
+        <input type="file" id="final-photo-input" accept="image/*" style="display:none" onchange="handleFinalPhotoUpload(event)" />
+        <button class="btn-primary" onclick="document.getElementById('final-photo-input').click()">📷 拍攝 / 選擇照片</button>
+        ${state.finalPhoto ? '<br><button class="btn-primary" style="background:#8ac926;color:#fff" onclick="completeFinalPhoto()">完成冒險，回顧五張照片</button>' : '<p style="color:#9b473f">請先拍下最後一張冒險紀念照。</p>'}
+      `;
+    }
+
+    function handleFinalPhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 500 / img.width);
+          const photoCanvas = document.createElement("canvas");
+          photoCanvas.width = Math.max(1, Math.round(img.width * scale));
+          photoCanvas.height = Math.max(1, Math.round(img.height * scale));
+          photoCanvas.getContext("2d").drawImage(img, 0, 0, photoCanvas.width, photoCanvas.height);
+          state.finalPhoto = photoCanvas.toDataURL("image/jpeg", 0.72);
+          saveState();
+          openFinalPhotoModal();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function completeFinalPhoto() {
+      if (!state.finalPhoto) return;
+      state.finalPhotoDone = true;
+      saveState();
+      openAdventureRecap();
+    }
+
+    function adventurePhotos() {
+      return [
+        { caption: "第一格｜貝殼商店的冒險起點", src: state.photo1 },
+        { caption: "第二格｜一起享用海底大餐", src: state.mealPhoto },
+        { caption: "第三格｜默契考驗與生日蛋糕", src: state.challengePhoto },
+        { caption: "第四格｜生日行程紀念", src: state.journeyPhoto },
+        { caption: "第五格｜深海冒險圓滿完成", src: state.finalPhoto }
+      ];
+    }
+
+    const RECAP_STORYBOARD_FRAMES = [
+      { src: "./camera_step_2.png", width: 184, offset: -7 },
+      { src: "./camera_step_1.png", width: 172, offset: 0 },
+      { src: "./camera_step_3.png", width: 173, offset: -3 },
+      { src: "./camera_step_4.png", width: 171, offset: -3 }
+    ];
+    let recapAnimationToken = 0;
+
+    function openAdventureRecap() {
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      const token = ++recapAnimationToken;
+      modal.classList.remove("hidden");
+      content.classList.add("recap-modal");
+      content.innerHTML = `
+        <h2>📸 今天的深海生日五格回憶</h2>
+        <div class="camera-storyboard-stage">
+          <img class="camera-storyboard-frame" id="camera-storyboard-frame" src="${RECAP_STORYBOARD_FRAMES[0].src}" style="--camera-frame-width:${RECAP_STORYBOARD_FRAMES[0].width}px;--camera-offset:${RECAP_STORYBOARD_FRAMES[0].offset}px" alt="拍立得吐片步驟" />
+        </div>
+        <div class="camera-storyboard-loading">
+          <div class="camera-loading-label">LOADING...</div>
+          <div class="camera-loading-track"><div class="camera-loading-fill"></div></div>
+        </div>
+      `;
+
+      let frameIndex = 0;
+      const playStoryboard = () => {
+        window.setTimeout(() => {
+          if (token !== recapAnimationToken || modal.classList.contains("hidden")) return;
+          frameIndex++;
+          if (frameIndex >= RECAP_STORYBOARD_FRAMES.length * 2) {
+            openDevelopingPhotoStrip(token);
+            return;
+          }
+          const frame = document.getElementById("camera-storyboard-frame");
+          if (!frame) return;
+          const storyboardStep = RECAP_STORYBOARD_FRAMES[frameIndex % RECAP_STORYBOARD_FRAMES.length];
+          frame.src = storyboardStep.src;
+          frame.style.setProperty("--camera-frame-width", `${storyboardStep.width}px`);
+          frame.style.setProperty("--camera-offset", `${storyboardStep.offset}px`);
+          frame.classList.remove("step-change");
+          void frame.offsetWidth;
+          frame.classList.add("step-change");
+          playStoryboard();
+        }, 520);
+      };
+      playStoryboard();
+    }
+
+    function openDevelopingPhotoStrip(token) {
+      if (token !== recapAnimationToken) return;
+      setPausedForSpecialMode("photo", true);
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      const photos = adventurePhotos();
+      modal.classList.remove("hidden");
+      content.classList.add("recap-modal");
+      content.innerHTML = `
+        <h2>📼 今天的深海生日五格回憶</h2>
+        <p>底片已吐出，正在逐格顯影……</p>
+        <div class="recap-camera-scene">
+          <div class="camera-art-wrap">
+            <img class="instant-camera-art" src="./instant_camera_reference.png" alt="復古拍立得相機" />
+          </div>
+          <div class="film-strip-shell">
+            <div class="film-strip-content">
+              ${photos.map((photo, index) => `<div class="film-frame" style="--frame-delay:${4.55 + index * 0.58}s"><img src="${photo.src}" alt="${photo.caption}" /></div>`).join("")}
+            </div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="downloadAdventureStrip()">⬇ 保存長條五格照片</button>
+        <button class="btn-primary" style="background:#d9eaf0" onclick="closeModal();syncSceneDialogue()">回到海底世界</button>
+      `;
+      window.setTimeout(() => {
+        if (token === recapAnimationToken && !modal.classList.contains("hidden")) {
+          playCameraShutterSfx();
+        }
+      }, 420);
+    }
+
+    function loadPhotoForStrip(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => resolve(null);
+        image.src = src;
+      });
+    }
+
+    function canvasToBlobAsync(canvasEl, type = "image/png", quality = 0.92) {
+      return new Promise((resolve) => {
+        if (canvasEl && typeof canvasEl.toBlob === "function") {
+          canvasEl.toBlob((b) => {
+            if (b) return resolve(b);
+            try {
+              const fallbackUrl = canvasEl.toDataURL(type, quality);
+              resolve(dataUrlToBlob(fallbackUrl));
+            } catch (e) {
+              resolve(null);
+            }
+          }, type, quality);
+        } else {
+          try {
+            const fallbackUrl = canvasEl.toDataURL(type, quality);
+            resolve(dataUrlToBlob(fallbackUrl));
+          } catch (e) {
+            resolve(null);
+          }
+        }
+      });
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = String(dataUrl || "").split(",");
+      if (parts.length < 2) return null;
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+      const binary = atob(parts[1]);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
+    function showMobileStripPreviewModal(previewUrl, blob, ext = "jpg", mimeType = "image/jpeg") {
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+      content.classList.add("recap-modal");
+      const canNativeShare = Boolean(navigator.share && blob && typeof File !== "undefined");
+      content.innerHTML = `
+        <h2>📱 五格長條照片已生成</h2>
+        <p>在 iPhone Safari 可<b>長按下方圖片</b>選擇「加入照片」；或點下方按鈕開啟系統分享存檔。</p>
+        <div style="max-height:360px;overflow-y:auto;margin:10px auto;border:2px solid #6b4c35;border-radius:10px;background:#29242b;padding:8px;">
+          <img id="mobile-strip-preview-img" src="${previewUrl}" alt="五格長條照片預覽" style="width:100%;height:auto;display:block;border-radius:6px;" />
+        </div>
+        ${canNativeShare ? `<button class="btn-primary" id="share-strip-btn" style="background:#8ac926;color:#fff;">📤 分享 / 儲存到手機相簿</button>` : ""}
+        <button class="btn-primary" style="background:#d9eaf0" onclick="openDevelopingPhotoStrip(recapAnimationToken)">返回顯影畫面</button>
+      `;
+      const shareBtn = document.getElementById("share-strip-btn");
+      if (shareBtn && canNativeShare) {
+        shareBtn.onclick = async () => {
+          try {
+            const fileName = `haobi-five-frames.${ext}`;
+            const file = new File([blob], fileName, { type: mimeType });
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: "浩比的深海生日冒險五格照片"
+              });
+            } else {
+              await navigator.share({
+                title: "浩比的深海生日冒險五格照片",
+                url: previewUrl
+              });
+            }
+          } catch (err) {}
+        };
+      }
+    }
+
+    async function downloadAdventureStrip() {
+      try {
+        const photos = adventurePhotos();
+        const loadedImages = await Promise.all(photos.map((photo) => loadPhotoForStrip(photo.src)));
+        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+        const strip = document.createElement("canvas");
+        strip.width = isMobile ? 640 : 800;
+        const scaleRatio = strip.width / 800;
+        const filmY = Math.round(120 * scaleRatio);
+        const photoH = Math.round(386 * scaleRatio);
+        const photoGap = Math.round(36 * scaleRatio);
+        const frameTop = Math.round(120 * scaleRatio);
+        const filmH = frameTop + photos.length * photoH + Math.max(0, photos.length - 1) * photoGap + Math.round(60 * scaleRatio);
+        strip.height = filmY + filmH + Math.round(100 * scaleRatio);
+        const c = strip.getContext("2d");
+        c.fillStyle = "#f2e4c3";
+        c.fillRect(0, 0, strip.width, strip.height);
+        c.strokeStyle = "#654735";
+        c.lineWidth = Math.max(6, Math.round(14 * scaleRatio));
+        c.strokeRect(10, 10, strip.width - 20, strip.height - 20);
+        c.strokeStyle = "#b48a5b";
+        c.lineWidth = Math.max(2, Math.round(3 * scaleRatio));
+        c.strokeRect(24, 24, strip.width - 48, strip.height - 48);
+
+        const filmX = Math.round(105 * scaleRatio);
+        const filmW = Math.round(590 * scaleRatio);
+        c.fillStyle = "#29242b";
+        c.fillRect(filmX, filmY, filmW, filmH);
+        c.strokeStyle = "#171d2b";
+        c.lineWidth = Math.max(3, Math.round(5 * scaleRatio));
+        c.strokeRect(filmX, filmY, filmW, filmH);
+        for (let holeY = filmY + 10; holeY < filmY + filmH - 8; holeY += 16) {
+          c.fillStyle = "#f2e4c3";
+          c.fillRect(filmX + 6, holeY, 14, 8);
+          c.fillRect(filmX + filmW - 20, holeY, 14, 8);
+        }
+
+        const panelX = filmX + Math.round(38 * scaleRatio);
+        const panelW = filmW - Math.round(76 * scaleRatio);
+        const photoX = panelX;
+        const photoW = panelW;
+        photos.forEach((photo, index) => {
+          const y = filmY + frameTop + index * (photoH + photoGap);
+          c.fillStyle = "#382f35";
+          c.fillRect(photoX, y, photoW, photoH);
+          const image = loadedImages[index];
+          if (image && image.naturalWidth > 0 && image.naturalHeight > 0) {
+            const scale = Math.max(photoW / image.naturalWidth, photoH / image.naturalHeight);
+            const sw = photoW / scale;
+            const sh = photoH / scale;
+            const sx = (image.naturalWidth - sw) / 2;
+            const sy = (image.naturalHeight - sh) / 2;
+            c.drawImage(image, sx, sy, sw, sh, photoX, y, photoW, photoH);
+          }
+        });
+
+        const mimeType = isMobile ? "image/jpeg" : "image/png";
+        const ext = isMobile ? "jpg" : "png";
+        const blob = await canvasToBlobAsync(strip, mimeType, isMobile ? 0.88 : 0.94);
+        const previewUrl = blob ? URL.createObjectURL(blob) : strip.toDataURL(mimeType, isMobile ? 0.88 : 0.94);
+
+        if (!isMobile) {
+          const link = document.createElement("a");
+          link.href = previewUrl;
+          link.download = `haobi-five-frames.${ext}`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          if (blob) {
+            window.setTimeout(() => URL.revokeObjectURL(previewUrl), 4000);
+          }
+        } else {
+          showMobileStripPreviewModal(previewUrl, blob, ext, mimeType);
+        }
+      } catch (err) {
+        alert("合成五格照片時發生狀況，請重新拍攝或改用電腦瀏覽器下載。");
+      }
+    }
+
+    function openRewardModal() {
+      clearSpecialPauseMode();
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+
+      content.innerHTML = `
+        <h2>🎁 恭喜通關貝殼商店！</h2>
+        <div class="reward-charms">
+          <div class="reward-charm"><img src="./第一關_毛毛蟲.png" alt="像素毛毛蟲" /></div>
+          <div class="reward-charm"><img src="./第一關_貓咪.png" alt="像素貓咪" /></div>
+          <div class="reward-charm"><img src="./第一關_瀏海女孩.png" alt="像素瀏海女孩" /></div>
+        </div>
+        <h3 style="margin:4px 0; color:#d9534f;">【${CONFIG.gift1Name}】</h3>
+        <p>${CONFIG.gift1Desc}</p>
+        <button class="btn-primary" onclick="openPhoto1Modal()">進行拍照認證 📸</button>
+      `;
+    }
+
+    function openPhoto1Modal() {
+      setPausedForSpecialMode("photo", true);
+      const modal = document.getElementById("modal-backdrop");
+      const content = document.getElementById("modal-content");
+      modal.classList.remove("hidden");
+
+      content.innerHTML = `
+        <h2>📸 第 1 關認證：貝殼商店</h2>
+        <p>拍一張「今天的冒險自拍」或「與貓貓蟲吊飾的合照」存進生日紀念相簿吧！</p>
+        <div class="photo-box">
+          <img id="preview-1" src="${state.photo1 || ''}" alt="等待拍照..." />
+          ${state.photo1 ? '<div class="stamp-badge">CH.1 認證通過</div>' : ''}
+        </div>
+        <input type="file" id="file-1" accept="image/*" style="display:none" onchange="handlePhotoUpload(event)" />
+        <button class="btn-primary" onclick="document.getElementById('file-1').click()">📷 拍攝 / 選擇照片</button>
+        ${state.photo1 ? '<br><button class="btn-primary" style="background:#8ac926; color:#fff;" onclick="completeFirstPhoto()">完成第 1 關！</button>' : '<p style="color:#9b473f">請先拍照，完成今天的第一張冒險紀念照。</p>'}
+      `;
+    }
+
+    function completeFirstPhoto() {
+      if (!state.photo1) return;
+      state.photo1Done = true;
+      activeBoss = null;
+      document.getElementById("dialogue-box").classList.add("hidden");
+      state.boss1Seen = true;
+      state.stage = Math.max(state.stage, 2);
+      saveState();
+      closeModal();
+      syncSceneDialogue();
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          const maxW = 500;
+          const scale = Math.min(1, maxW / img.width);
+          c.width = img.width * scale;
+          c.height = img.height * scale;
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          state.photo1 = c.toDataURL("image/jpeg", 0.72);
+          saveState();
+          openPhoto1Modal();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function closeModal() {
+      if (activePearlGameStopper) activePearlGameStopper();
+      recapAnimationToken++;
+      clearSpecialPauseMode();
+      document.getElementById("modal-backdrop").classList.add("hidden");
+      document.getElementById("modal-content").classList.remove("recap-modal");
+      syncBgmWithModal();
+    }
+
+
+    // === 音效與背景音樂系統（拍照環節＆最後影片題材暫停音樂、小遊戲/關卡略降音量突顯答對答錯音效、其餘正常播放） ===
+    const BGM_SRC = "./The Little Mermaid - Under the Sea.mp3";
+    const BGM_NORMAL_VOLUME = 0.42;
+    const BGM_STAGE_VOLUME = BGM_NORMAL_VOLUME;
+    const BGM_DEPART_START_SEC = 3;
+    const underTheSeaBgm = new Audio();
+    underTheSeaBgm.loop = true;
+    underTheSeaBgm.volume = BGM_NORMAL_VOLUME;
+    underTheSeaBgm.preload = "auto";
+    let bgmReadyFired = false;
+    let pendingBgmStartSec = null;
+    function onBgmReadyOnce() {
+      if (!bgmReadyFired) {
+        bgmReadyFired = true;
+        markAssetLoaded();
+      }
+      if (pendingBgmStartSec !== null) {
+        applyBgmSeekTarget(pendingBgmStartSec);
+      }
+    }
+    underTheSeaBgm.addEventListener("loadedmetadata", () => {
+      if (pendingBgmStartSec !== null) {
+        applyBgmSeekTarget(pendingBgmStartSec);
+      }
+    });
+    underTheSeaBgm.addEventListener("canplay", () => {
+      if (pendingBgmStartSec !== null) {
+        applyBgmSeekTarget(pendingBgmStartSec);
+      }
+    });
+    underTheSeaBgm.addEventListener("canplaythrough", onBgmReadyOnce, { once: true });
+    underTheSeaBgm.addEventListener("loadeddata", onBgmReadyOnce, { once: true });
+    underTheSeaBgm.addEventListener("error", onBgmReadyOnce, { once: true });
+    underTheSeaBgm.src = BGM_SRC;
+    underTheSeaBgm.load();
+
+    function applyBgmSeekTarget(sec) {
+      if (typeof sec !== "number" || !Number.isFinite(sec) || sec < 0) return;
+      try {
+        if (underTheSeaBgm.readyState >= 1) {
+          const maxSeek = Number.isFinite(underTheSeaBgm.duration) && underTheSeaBgm.duration > 0
+            ? Math.max(0, underTheSeaBgm.duration - 0.1)
+            : sec;
+          underTheSeaBgm.currentTime = Math.min(sec, maxSeek);
+          pendingBgmStartSec = null;
+        } else {
+          pendingBgmStartSec = sec;
+        }
+      } catch (e) {
+        pendingBgmStartSec = sec;
+      }
+    }
+
+    let bgmMutedByUser = false;
+    let bgmStarted = false;
+    let departedForAdventure = (state.scene === "underwater" || state.scene === "transition");
+    let specialPauseReason = null; // "photo" | "third_video" | null
+    let sfxAudioCtx = null;
+
+    function isModalVisible() {
+      const backdrop = document.getElementById("modal-backdrop");
+      return Boolean(backdrop && !backdrop.classList.contains("hidden"));
+    }
+
+    function isInMinigameOrChallengeModal() {
+      if (!isModalVisible()) return false;
+      const modalTitle = document.querySelector("#modal-content h2")?.textContent || "";
+      return (
+        Boolean(document.getElementById("minigame-canvas")) ||
+        modalTitle.includes("默契大考驗") ||
+        modalTitle.includes("生日禮物保衛戰") ||
+        modalTitle.includes("隱藏關卡") ||
+        modalTitle.includes("最終挑戰") ||
+        modalTitle.includes("復活挑戰")
+      );
+    }
+
+    function applyBgmTargetVolume() {
+      underTheSeaBgm.volume = isInMinigameOrChallengeModal() ? BGM_STAGE_VOLUME : BGM_NORMAL_VOLUME;
+    }
+
+    function shouldPauseBgmForSpecialMode() {
+      return isModalVisible() && specialPauseReason === "third_video";
+    }
+
+    function setPausedForSpecialMode(reason, active) {
+      if (active) {
+        specialPauseReason = reason;
+        if (!underTheSeaBgm.paused) {
+          underTheSeaBgm.pause();
+        }
+        updateBgmToggleLabel();
+      } else if (specialPauseReason === reason) {
+        specialPauseReason = null;
+        syncBgmWithModal();
+      }
+    }
+
+    function clearSpecialPauseMode() {
+      specialPauseReason = null;
+      applyBgmTargetVolume();
+    }
+
+    function updateBgmToggleLabel() {
+      const btn = document.getElementById("bgm-toggle-btn");
+      if (!btn) return;
+      if (bgmMutedByUser) {
+        btn.textContent = "🔇 音樂：關";
+      } else if (shouldPauseBgmForSpecialMode()) {
+        btn.textContent = "⏸ 影片暫停中";
+      } else if (isInMinigameOrChallengeModal()) {
+        btn.textContent = bgmStarted && !underTheSeaBgm.paused ? "🎵 音樂：開" : "🎵 播放音樂";
+      } else {
+        btn.textContent = bgmStarted && !underTheSeaBgm.paused ? "🎵 音樂：開" : "🎵 播放音樂";
+      }
+    }
+
+    let bgmPlayInFlight = false;
+    function playUnderTheSeaBgm(options = {}) {
+      if (bgmMutedByUser || !departedForAdventure) return;
+      applyBgmTargetVolume();
+      if (shouldPauseBgmForSpecialMode()) {
+        if (!underTheSeaBgm.paused) underTheSeaBgm.pause();
+        updateBgmToggleLabel();
+        return;
+      }
+      const targetSec = typeof options.startAtSeconds === "number" ? options.startAtSeconds : null;
+      if (targetSec !== null) {
+        applyBgmSeekTarget(targetSec);
+      }
+      if (!underTheSeaBgm.paused && underTheSeaBgm.readyState >= 2 && !options.forceSeek) {
+        bgmStarted = true;
+        updateBgmToggleLabel();
+        return;
+      }
+      if (bgmPlayInFlight && !options.forceSeek) return;
+      bgmPlayInFlight = true;
+      const startPlayback = () => {
+        if (targetSec !== null) {
+          applyBgmSeekTarget(targetSec);
+        }
+        const p = underTheSeaBgm.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            bgmPlayInFlight = false;
+            bgmStarted = true;
+            if (targetSec !== null) {
+              applyBgmSeekTarget(targetSec);
+            }
+            applyBgmTargetVolume();
+            updateBgmToggleLabel();
+          }).catch(() => {
+            bgmPlayInFlight = false;
+            if (targetSec !== null) {
+              pendingBgmStartSec = targetSec;
+            }
+            updateBgmToggleLabel();
+          });
+        } else {
+          bgmPlayInFlight = false;
+          bgmStarted = true;
+          applyBgmTargetVolume();
+          updateBgmToggleLabel();
+        }
+      };
+      if (targetSec !== null && underTheSeaBgm.readyState < 1) {
+        underTheSeaBgm.load();
+      }
+      startPlayback();
+    }
+
+    function syncBgmWithModal() {
+      applyBgmTargetVolume();
+      if (bgmMutedByUser) {
+        if (!underTheSeaBgm.paused) underTheSeaBgm.pause();
+        updateBgmToggleLabel();
+        return;
+      }
+      if (shouldPauseBgmForSpecialMode()) {
+        if (!underTheSeaBgm.paused) underTheSeaBgm.pause();
+        updateBgmToggleLabel();
+      } else {
+        playUnderTheSeaBgm();
+      }
+    }
+
+    function toggleUnderTheSeaBgm() {
+      bgmMutedByUser = !bgmMutedByUser;
+      if (bgmMutedByUser) {
+        underTheSeaBgm.pause();
+      } else {
+        syncBgmWithModal();
+      }
+      updateBgmToggleLabel();
+    }
+
+    function ensureSfxContext() {
+      if (typeof window === "undefined") return null;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sfxAudioCtx) {
+        sfxAudioCtx = new AudioCtx();
+      }
+      if (sfxAudioCtx.state === "suspended") {
+        sfxAudioCtx.resume().catch(() => {});
+      }
+      return sfxAudioCtx;
+    }
+
+    function playTone(freq, duration = 0.08, type = "square", volume = 0.08, delay = 0, slideToFreq = null) {
+      const ctx = ensureSfxContext();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideToFreq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideToFreq), now + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    // 最一開始小男孩進場的海浪拍打岸邊音效（遇到章魚時平滑淡出）
+    const OCTOPUS_ENCOUNTER_SEC = 4.2;
+    const WAVE_FADE_OUT_SEC = 0.75;
+    let introWaveTimer = null;
+    let introWaveToken = 0;
+    let introWaveStartedByGesture = false;
+    let activeWaveNodes = [];
+    let isWaveFadingOut = false;
+
+    function getCurrentIntroElapsedSec() {
+      if (state.scene !== "intro") return OCTOPUS_ENCOUNTER_SEC;
+      if (!state.introStartedAt) return 0;
+      return Math.max(0, (performance.now() - state.introStartedAt) / 1000);
+    }
+
+    function clearTrackedWaveNodes(stopNow = false) {
+      const ctx = sfxAudioCtx;
+      const t = ctx ? ctx.currentTime : 0;
+      activeWaveNodes.forEach(({ gain, sources }) => {
+        try {
+          if (gain && ctx) {
+            gain.gain.cancelScheduledValues(t);
+            gain.gain.setValueAtTime(0.0001, t);
+          }
+          if (stopNow) {
+            sources.forEach((src) => {
+              try { src.stop(); } catch (e) {}
+            });
+          }
+        } catch (e) {}
+      });
+      if (stopNow) {
+        activeWaveNodes = [];
+      }
+    }
+
+    function playSingleOceanWave(durationSec = 2.6, peakGain = 0.17) {
+      const ctx = ensureSfxContext();
+      if (!ctx) return;
+      const remainingSec = Math.max(0, OCTOPUS_ENCOUNTER_SEC - getCurrentIntroElapsedSec());
+      if (remainingSec <= 0.08 || isWaveFadingOut) {
+        return;
+      }
+      const actualDur = Math.min(durationSec, remainingSec);
+      const now = ctx.currentTime;
+      const length = Math.max(1, Math.floor(ctx.sampleRate * actualDur));
+
+      // 1. 低頻湧浪與拍岸滾動層（棕/粉紅噪聲）
+      const surfBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const surfData = surfBuffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        surfData[i] = (b0 + b1 + b2 + white * 0.12) * 1.35;
+      }
+
+      const surfSource = ctx.createBufferSource();
+      surfSource.buffer = surfBuffer;
+
+      const surfFilter = ctx.createBiquadFilter();
+      surfFilter.type = "lowpass";
+      const crashPeakTime = now + Math.min(actualDur * 0.44, durationSec * 0.44);
+      surfFilter.frequency.setValueAtTime(160, now);
+      surfFilter.frequency.exponentialRampToValueAtTime(880, crashPeakTime);
+      surfFilter.frequency.exponentialRampToValueAtTime(150, now + actualDur);
+      surfFilter.Q.setValueAtTime(1.1, now);
+
+      const surfGain = ctx.createGain();
+      surfGain.gain.setValueAtTime(0.0001, now);
+      surfGain.gain.linearRampToValueAtTime(peakGain, crashPeakTime);
+      surfGain.gain.exponentialRampToValueAtTime(0.0001, now + actualDur);
+
+      surfSource.connect(surfFilter);
+      surfFilter.connect(surfGain);
+      surfGain.connect(ctx.destination);
+
+      // 2. 浪花拍擊岸邊與退潮泡沫刷沙聲（中高頻帶通噪聲）
+      const foamBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const foamData = foamBuffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        foamData[i] = Math.random() * 2 - 1;
+      }
+
+      const foamSource = ctx.createBufferSource();
+      foamSource.buffer = foamBuffer;
+
+      const foamFilter = ctx.createBiquadFilter();
+      foamFilter.type = "bandpass";
+      foamFilter.frequency.setValueAtTime(1400, now);
+      foamFilter.frequency.linearRampToValueAtTime(2600, crashPeakTime);
+      foamFilter.frequency.linearRampToValueAtTime(1100, now + actualDur);
+      foamFilter.Q.setValueAtTime(0.75, now);
+
+      const foamGain = ctx.createGain();
+      const foamStart = now + Math.min(actualDur * 0.18, 0.45);
+      foamGain.gain.setValueAtTime(0.0001, now);
+      foamGain.gain.setValueAtTime(0.0001, foamStart);
+      foamGain.gain.linearRampToValueAtTime(peakGain * 0.42, crashPeakTime + 0.06);
+      foamGain.gain.exponentialRampToValueAtTime(0.0001, now + actualDur);
+
+      foamSource.connect(foamFilter);
+      foamFilter.connect(foamGain);
+      foamGain.connect(ctx.destination);
+
+      const entry = {
+        gains: [surfGain, foamGain],
+        sources: [surfSource, foamSource],
+        endAt: performance.now() + actualDur * 1000 + 80
+      };
+      activeWaveNodes.push(entry);
+
+      surfSource.onended = () => {
+        activeWaveNodes = activeWaveNodes.filter((n) => n !== entry);
+      };
+
+      surfSource.start(now);
+      foamSource.start(now);
+      surfSource.stop(now + actualDur + 0.05);
+      foamSource.stop(now + actualDur + 0.05);
+    }
+
+    function scheduleNextIntroWave(token) {
+      if (introWaveTimer) {
+        clearTimeout(introWaveTimer);
+        introWaveTimer = null;
+      }
+      if (token !== introWaveToken || state.scene !== "intro" || isWaveFadingOut || getCurrentIntroElapsedSec() >= OCTOPUS_ENCOUNTER_SEC) {
+        stopIntroOceanWaveSfx();
+        return;
+      }
+      const ctx = ensureSfxContext();
+      if (ctx && ctx.state === "running") {
+        playSingleOceanWave(2.2, 0.17);
+      }
+      const rem = OCTOPUS_ENCOUNTER_SEC - getCurrentIntroElapsedSec();
+      if (rem <= 0.15) {
+        stopIntroOceanWaveSfx();
+        return;
+      }
+      introWaveTimer = window.setTimeout(() => {
+        scheduleNextIntroWave(token);
+      }, Math.min(1950, rem * 1000));
+    }
+
+    function ensureIntroOceanWaveSfx(elapsedSec = getCurrentIntroElapsedSec()) {
+      if (state.scene !== "intro" || elapsedSec >= OCTOPUS_ENCOUNTER_SEC) {
+        stopIntroOceanWaveSfx();
+        return;
+      }
+      if (isWaveFadingOut) return;
+      if (introWaveTimer !== null) {
+        const ctx = sfxAudioCtx;
+        if (ctx && ctx.state === "running" && !introWaveStartedByGesture) {
+          introWaveStartedByGesture = true;
+          playSingleOceanWave(2.2, 0.17);
+        }
+        return;
+      }
+      introWaveToken++;
+      const currentToken = introWaveToken;
+      const ctx = ensureSfxContext();
+      if (ctx && ctx.state === "running") {
+        introWaveStartedByGesture = true;
+        playSingleOceanWave(2.2, 0.17);
+      }
+      const rem = OCTOPUS_ENCOUNTER_SEC - elapsedSec;
+      introWaveTimer = window.setTimeout(() => {
+        scheduleNextIntroWave(currentToken);
+      }, Math.min(1950, Math.max(120, rem * 1000)));
+    }
+
+    function stopIntroOceanWaveSfx(immediate = false) {
+      introWaveToken++;
+      if (introWaveTimer) {
+        clearTimeout(introWaveTimer);
+        introWaveTimer = null;
+      }
+      const ctx = sfxAudioCtx;
+      if (immediate || !ctx || activeWaveNodes.length === 0) {
+        isWaveFadingOut = false;
+        clearTrackedWaveNodes(true);
+        return;
+      }
+      if (isWaveFadingOut) return;
+      isWaveFadingOut = true;
+      const now = ctx.currentTime;
+      const fadeEnd = now + WAVE_FADE_OUT_SEC;
+      activeWaveNodes.forEach(({ gains, sources }) => {
+        gains.forEach((g) => {
+          try {
+            const curVal = Math.max(0.0002, g.gain.value || 0.05);
+            g.gain.cancelScheduledValues(now);
+            g.gain.setValueAtTime(curVal, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, fadeEnd);
+          } catch (e) {}
+        });
+        sources.forEach((src) => {
+          try { src.stop(fadeEnd + 0.04); } catch (e) {}
+        });
+      });
+      window.setTimeout(() => {
+        isWaveFadingOut = false;
+        activeWaveNodes = [];
+      }, Math.ceil(WAVE_FADE_OUT_SEC * 1000) + 80);
+    }
+
+    // 答對音效（第二、第三關）
+    function playCorrectSfx() {
+      playTone(523.25, 0.08, "triangle", 0.12, 0);
+      playTone(659.25, 0.08, "triangle", 0.12, 0.075);
+      playTone(783.99, 0.09, "triangle", 0.13, 0.15);
+      playTone(1046.5, 0.18, "sine", 0.13, 0.23);
+    }
+
+    // 答錯音效（第二、第三關）
+    function playWrongSfx() {
+      playTone(311.13, 0.12, "sawtooth", 0.09, 0, 261.63);
+      playTone(233.08, 0.2, "sawtooth", 0.09, 0.11, 174.61);
+    }
+
+    // 中獎/驚喜登場音效（隱藏關卡＆最終生日保衛戰）
+    function playJackpotSfx() {
+      playTone(523.25, 0.08, "triangle", 0.12, 0);
+      playTone(659.25, 0.08, "triangle", 0.12, 0.07);
+      playTone(783.99, 0.08, "triangle", 0.12, 0.14);
+      playTone(1046.5, 0.14, "triangle", 0.13, 0.21);
+      playTone(1318.51, 0.12, "sine", 0.12, 0.34);
+      playTone(1567.98, 0.28, "sine", 0.14, 0.44);
+    }
+
+    // 最後照片顯影機台閃爍時的相機快門音效（先葉片開合／反光鏡起落，再清脆喀擦釋放）
+    function playCameraShutterSfx() {
+      const ctx = ensureSfxContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      function triggerShutterBurst(startOffset, durationSec, centerFreq, qVal, peakGain) {
+        const startTime = now + startOffset;
+        const len = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const env = Math.pow(1 - i / len, 2.2);
+          ch[i] = (Math.random() * 2 - 1) * env;
+        }
+        const srcNode = ctx.createBufferSource();
+        srcNode.buffer = buf;
+
+        const bandpass = ctx.createBiquadFilter();
+        bandpass.type = "bandpass";
+        bandpass.frequency.setValueAtTime(centerFreq * 0.78, startTime);
+        bandpass.frequency.exponentialRampToValueAtTime(centerFreq * 1.35, startTime + durationSec * 0.45);
+        bandpass.frequency.exponentialRampToValueAtTime(centerFreq * 0.65, startTime + durationSec);
+        bandpass.Q.setValueAtTime(qVal, startTime);
+
+        const highshelf = ctx.createBiquadFilter();
+        highshelf.type = "highshelf";
+        highshelf.frequency.setValueAtTime(2800, startTime);
+        highshelf.gain.setValueAtTime(4, startTime);
+
+        const gainNode = ctx.createGain();
+        gainNode.gain.setValueAtTime(0.0001, startTime);
+        gainNode.gain.linearRampToValueAtTime(peakGain, startTime + 0.003);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec);
+
+        srcNode.connect(bandpass);
+        bandpass.connect(highshelf);
+        highshelf.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        srcNode.start(startTime);
+        srcNode.stop(startTime + durationSec + 0.01);
+      }
+
+      // 第一下：快門葉片／反光鏡快速起落（0ms）
+      triggerShutterBurst(0, 0.042, 1950, 1.8, 0.34);
+      playTone(1680, 0.022, "triangle", 0.07, 0, 920);
+
+      // 第二下：快門簾幕俐落閉合「喀擦」（約 48ms 後）
+      triggerShutterBurst(0.048, 0.055, 3150, 2.2, 0.42);
+      playTone(2480, 0.026, "square", 0.065, 0.048, 1280);
+      playTone(1180, 0.035, "triangle", 0.075, 0.055, 1920);
+    }
+
+    function playButtonSfx(kind = "tap") {
+      if (!shouldPauseBgmForSpecialMode() && kind !== "depart") {
+        playUnderTheSeaBgm();
+      }
+      if (kind === "depart") {
+        playTone(392, 0.09, "triangle", 0.11, 0, 523.25);
+        playTone(523.25, 0.09, "triangle", 0.11, 0.08, 659.25);
+        playTone(783.99, 0.16, "sine", 0.12, 0.16, 1046.5);
+      } else if (kind === "explore") {
+        playTone(587.33, 0.08, "triangle", 0.09, 0, 783.99);
+        playTone(880, 0.11, "sine", 0.08, 0.07);
+      } else if (kind === "confirm") {
+        playTone(523.25, 0.07, "square", 0.06, 0);
+        playTone(783.99, 0.11, "square", 0.06, 0.065);
+      } else if (kind === "camera") {
+        playTone(987.77, 0.05, "square", 0.07, 0, 440);
+        playTone(659.25, 0.08, "triangle", 0.09, 0.07, 987.77);
+      } else if (kind === "love") {
+        playTone(523.25, 0.07, "triangle", 0.1, 0);
+        playTone(659.25, 0.07, "triangle", 0.1, 0.06);
+        playTone(783.99, 0.12, "triangle", 0.11, 0.12);
+      } else if (kind === "reset") {
+        playTone(440, 0.07, "sine", 0.07, 0, 330);
+        playTone(330, 0.09, "sine", 0.06, 0.06, 261.63);
+      } else {
+        playTone(659.25, 0.06, "triangle", 0.08, 0, 783.99);
+      }
+    }
+
+    function classifyButtonSound(el) {
+      const text = (el.textContent || "").trim();
+      if (el.id === "intro-depart-button" || text.includes("出發")) return "depart";
+      if (el.id === "action-button" || text.includes("探索")) return "explore";
+      if (text.includes("拍照") || text.includes("照片") || text.includes("保存")) return "camera";
+      if (text.includes("我愛你")) return "love";
+      if (el.classList.contains("mini-reset") || el.classList.contains("skip-link") || text.includes("重新開始") || text.includes("回到海底世界")) return "reset";
+      return "confirm";
+    }
+
+    document.addEventListener("click", (event) => {
+      const btn = event.target.closest("button, .skip-link");
+      if (btn) {
+        if (btn.id === "bgm-toggle-btn") {
+          ensureSfxContext();
+          playTone(587.33, 0.07, "triangle", 0.08, 0, 783.99);
+          return;
+        }
+        playButtonSfx(classifyButtonSound(btn));
+        return;
+      }
+      const dialogueEl = event.target.closest("#dialogue-box");
+      if (dialogueEl && !dialogueEl.classList.contains("hidden")) {
+        playTone(659.25, 0.06, "triangle", 0.08, 0, 783.99);
+      }
+    }, true);
+
+    underTheSeaBgm.addEventListener("play", () => {
+      bgmStarted = true;
+      updateBgmToggleLabel();
+    });
+    underTheSeaBgm.addEventListener("pause", () => {
+      bgmPlayInFlight = false;
+      updateBgmToggleLabel();
+    });
+    underTheSeaBgm.addEventListener("stalled", () => {
+      if (departedForAdventure && !bgmMutedByUser && !shouldPauseBgmForSpecialMode()) {
+        underTheSeaBgm.load();
+        playUnderTheSeaBgm();
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (!underTheSeaBgm.paused) underTheSeaBgm.pause();
+      } else if (departedForAdventure && !bgmMutedByUser && !shouldPauseBgmForSpecialMode()) {
+        playUnderTheSeaBgm();
+      }
+    });
+
+    window.addEventListener("pointerdown", () => {
+      if (state.scene === "intro" && getCurrentIntroElapsedSec() < OCTOPUS_ENCOUNTER_SEC) {
+        const ctx = ensureSfxContext();
+        if (ctx) {
+          ctx.resume().then(() => {
+            if (state.scene === "intro" && getCurrentIntroElapsedSec() < OCTOPUS_ENCOUNTER_SEC) {
+              introWaveStartedByGesture = true;
+              playSingleOceanWave(2.2, 0.17);
+            }
+          }).catch(() => {});
+        }
+      }
+      if (departedForAdventure && !bgmMutedByUser && !shouldPauseBgmForSpecialMode() && underTheSeaBgm.paused) {
+        playUnderTheSeaBgm();
+      }
+    }, { passive: true });
+
+    const modalBackdropEl = document.getElementById("modal-backdrop");
+    const modalContentEl = document.getElementById("modal-content");
+    if (modalBackdropEl && typeof MutationObserver !== "undefined") {
+      const modalObserver = new MutationObserver(() => {
+        if (modalBackdropEl.classList.contains("hidden")) {
+          clearSpecialPauseMode();
+        }
+        syncBgmWithModal();
+      });
+      modalObserver.observe(modalBackdropEl, { attributes: true, attributeFilter: ["class"] });
+      if (modalContentEl) {
+        const contentObserver = new MutationObserver(() => {
+          syncBgmWithModal();
+        });
+        contentObserver.observe(modalContentEl, { childList: true, subtree: true });
+      }
+    }
+
+    updateHUD();
+  </script>
+</body>
+</html>
+
+
+
+
