@@ -794,6 +794,7 @@
 
       <div class="right-counters">
         <button class="mini-reset" onclick="resetProgress()">重新開始</button>
+        <button class="mini-reset" id="bgm-toggle-btn" onclick="toggleUnderTheSeaBgm()">🎵 音樂：開</button>
       </div>
     </div>
 
@@ -827,7 +828,7 @@
     const CONFIG = {
       heroName: "浩比",
       gift1Name: "貓貓蟲吊飾",
-      gift1Desc: "成功在貝殼商店收集 6 顆珍珠！恭喜獲得超可愛的【貓貓蟲吊飾兌換券】～快去跟袁長老大領取吧！",
+      gift1Desc: "成功在貝殼商店收集 6 顆珍珠！恭喜獲得超可愛的【貓貓蟲吊飾】～快去跟袁長老大領取吧！",
       gift2Name: "生日蛋糕"
     };
 
@@ -1118,6 +1119,7 @@
     }
 
     function startBubbleTransition() {
+      stopIntroOceanWaveSfx(true);
       state.scene = "transition";
       transitionStart = performance.now();
       const dialogueBox = document.getElementById("dialogue-box");
@@ -1169,6 +1171,8 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       if (state.scene === "intro") {
+        const currentIntroElapsed = (now - (state.introStartedAt || now)) / 1000;
+        ensureIntroOceanWaveSfx(currentIntroElapsed);
         if (assets.bgSea.complete && assets.bgSea.naturalWidth > 0) {
           ctx.drawImage(assets.bgSea, 0, 0, canvas.width, canvas.height);
         } else {
@@ -1664,6 +1668,7 @@
         return;
       }
       if (activePearlGameStopper) return;
+      clearSpecialPauseMode();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -1848,6 +1853,7 @@
     let quizIngredients = [];
 
     function openRestaurantPicker() {
+      clearSpecialPauseMode();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -1870,6 +1876,7 @@
     }
 
     function openMealWelcome() {
+      clearSpecialPauseMode();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -1892,6 +1899,7 @@
     }
 
     function openSecondPhoto(kind) {
+      setPausedForSpecialMode("photo", true);
       const isMealPhoto = kind === "meal";
       const photo = isMealPhoto ? state.mealPhoto : state.challengePhoto;
       const modal = document.getElementById("modal-backdrop");
@@ -1942,6 +1950,8 @@
     }
 
     function openHiddenChallengeIntro() {
+      clearSpecialPauseMode();
+      playJackpotSfx();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -1962,6 +1972,7 @@
     }
 
     function renderQuizQuestion() {
+      clearSpecialPauseMode();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -1992,8 +2003,11 @@
     function answerQuiz(answerIndex) {
       const item = QUIZ_QUESTIONS[quizIndex];
       if (answerIndex === item.correct) {
+        playCorrectSfx();
         quizCorrect++;
         if (quizIngredients.length < INGREDIENTS.length) quizIngredients.push(INGREDIENTS[quizIngredients.length]);
+      } else {
+        playWrongSfx();
       }
       quizIndex++;
       renderQuizQuestion();
@@ -2007,6 +2021,7 @@
     }
 
     function openCakeRewardModal() {
+      clearSpecialPauseMode();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -2021,6 +2036,7 @@
     }
 
     function openJourneyPicker() {
+      clearSpecialPauseMode();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -2041,6 +2057,7 @@
     }
 
     function openJourneyDeparture() {
+      clearSpecialPauseMode();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -2048,6 +2065,7 @@
     }
 
     function openJourneyPhotoModal() {
+      setPausedForSpecialMode("photo", true);
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -2090,6 +2108,8 @@
     }
 
     function openFinalChallengeIntro() {
+      clearSpecialPauseMode();
+      playJackpotSfx();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -2129,12 +2149,18 @@
         else openRevivalChallenge();
         return;
       }
+      setPausedForSpecialMode("third_video", true);
       const q = THIRD_VIDEO_QUESTIONS[thirdQuizIndex];
-      content.innerHTML = `<h2>生日禮物保衛戰 ${thirdQuizIndex + 1}/5</h2><p>行程：${state.selectedJourney}　答對 ${thirdQuizCorrect} 題／需要 4 題</p><video class="third-quiz-video" controls playsinline preload="metadata"><source src="./第三關題目/影片${thirdQuizIndex + 1}.mp4" type="video/mp4">目前瀏覽器無法播放這段影片。</video><p><b>${q.q}</b></p><div>${q.a.map((answer,index)=>`<button class="btn-primary" onclick="answerThirdQuiz(${index})">${answer}</button>`).join("")}</div>`;
+      content.innerHTML = `<h2>生日禮物保衛戰 ${thirdQuizIndex + 1}/5</h2><p>行程：${state.selectedJourney}　答對 ${thirdQuizCorrect} 題／需要 4 題</p><video id="third-quiz-video-el" class="third-quiz-video" controls playsinline preload="metadata"><source src="./第三關題目/影片${thirdQuizIndex + 1}.mp4" type="video/mp4">目前瀏覽器無法播放這段影片。</video><p><b>${q.q}</b></p><div>${q.a.map((answer,index)=>`<button class="btn-primary" onclick="answerThirdQuiz(${index})">${answer}</button>`).join("")}</div>`;
     }
 
     function answerThirdQuiz(answerIndex) {
-      if (answerIndex === THIRD_VIDEO_QUESTIONS[thirdQuizIndex].correct) thirdQuizCorrect++;
+      if (answerIndex === THIRD_VIDEO_QUESTIONS[thirdQuizIndex].correct) {
+        playCorrectSfx();
+        thirdQuizCorrect++;
+      } else {
+        playWrongSfx();
+      }
       thirdQuizIndex++;
       renderThirdQuizQuestion();
     }
@@ -2146,6 +2172,7 @@
     }
 
     function renderRevivalChallenge() {
+      clearSpecialPauseMode();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -2199,6 +2226,7 @@
     }
 
     function openThirdRewardModal() {
+      clearSpecialPauseMode();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -2212,6 +2240,7 @@
     }
 
     function openFinalPhotoModal() {
+      setPausedForSpecialMode("photo", true);
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -2315,6 +2344,7 @@
 
     function openDevelopingPhotoStrip(token) {
       if (token !== recapAnimationToken) return;
+      setPausedForSpecialMode("photo", true);
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       const photos = adventurePhotos();
@@ -2336,6 +2366,11 @@
         <button class="btn-primary" onclick="downloadAdventureStrip()">⬇ 保存長條五格照片</button>
         <button class="btn-primary" style="background:#d9eaf0" onclick="closeModal();syncSceneDialogue()">回到海底世界</button>
       `;
+      window.setTimeout(() => {
+        if (token === recapAnimationToken && !modal.classList.contains("hidden")) {
+          playCameraShutterSfx();
+        }
+      }, 420);
     }
 
     function loadPhotoForStrip(src) {
@@ -2401,38 +2436,14 @@
         }
       });
 
-      const blob = await new Promise((resolve) => strip.toBlob(resolve, "image/png"));
-      if (!blob) return;
-
-      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
-      link.download = "haobi_birthday_5cut.png";
-      link.href = blobUrl;
-      document.body.appendChild(link);
+      link.download = "浩比的深海生日冒險_復古人生五格.png";
+      link.href = strip.toDataURL("image/png");
       link.click();
-      link.remove();
-
-      openSavePreviewModal(blobUrl);
-      setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-    }
-
-    function openSavePreviewModal(imageUrl) {
-      const modal = document.getElementById("modal-backdrop");
-      const content = document.getElementById("modal-content");
-      modal.classList.remove("hidden");
-      content.classList.add("recap-modal");
-      content.innerHTML = `
-        <h2>📸 儲存五格照片</h2>
-        <p>如果沒有自動下載，<b>長按下方圖片</b>選擇「儲存影像」即可存入相簿！</p>
-        <div style="max-height:52vh;overflow-y:auto;margin:10px auto;border:2px solid #6b4c35;border-radius:10px;background:#f2e4c3;padding:8px;">
-          <img src="${imageUrl}" alt="浩比的深海生日冒險五格照片" style="display:block;width:100%;height:auto;border-radius:6px;" />
-        </div>
-        <button class="btn-primary" onclick="openDevelopingPhotoStrip(recapAnimationToken)">返回五格回憶</button>
-        <button class="btn-primary" style="background:#d9eaf0" onclick="closeModal();syncSceneDialogue()">回到海底世界</button>
-      `;
     }
 
     function openRewardModal() {
+      clearSpecialPauseMode();
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -2451,6 +2462,7 @@
     }
 
     function openPhoto1Modal() {
+      setPausedForSpecialMode("photo", true);
       const modal = document.getElementById("modal-backdrop");
       const content = document.getElementById("modal-content");
       modal.classList.remove("hidden");
@@ -2505,8 +2517,545 @@
     function closeModal() {
       if (activePearlGameStopper) activePearlGameStopper();
       recapAnimationToken++;
+      clearSpecialPauseMode();
       document.getElementById("modal-backdrop").classList.add("hidden");
       document.getElementById("modal-content").classList.remove("recap-modal");
+      syncBgmWithModal();
+    }
+
+
+    // === 音效與背景音樂系統（拍照環節＆最後影片題材暫停音樂、小遊戲/關卡略降音量突顯答對答錯音效、其餘正常播放） ===
+    const BGM_SRC = "./The Little Mermaid - Under the Sea.mp3";
+    const BGM_NORMAL_VOLUME = 0.42;
+    const BGM_STAGE_VOLUME = BGM_NORMAL_VOLUME;
+    const underTheSeaBgm = new Audio(BGM_SRC);
+    underTheSeaBgm.loop = true;
+    underTheSeaBgm.volume = BGM_NORMAL_VOLUME;
+    underTheSeaBgm.preload = "auto";
+
+    let bgmMutedByUser = false;
+    let bgmStarted = false;
+    let specialPauseReason = null; // "photo" | "third_video" | null
+    let sfxAudioCtx = null;
+
+    function isModalVisible() {
+      const backdrop = document.getElementById("modal-backdrop");
+      return Boolean(backdrop && !backdrop.classList.contains("hidden"));
+    }
+
+    function isInMinigameOrChallengeModal() {
+      if (!isModalVisible()) return false;
+      const modalTitle = document.querySelector("#modal-content h2")?.textContent || "";
+      return (
+        Boolean(document.getElementById("minigame-canvas")) ||
+        modalTitle.includes("默契大考驗") ||
+        modalTitle.includes("生日禮物保衛戰") ||
+        modalTitle.includes("隱藏關卡") ||
+        modalTitle.includes("最終挑戰") ||
+        modalTitle.includes("復活挑戰")
+      );
+    }
+
+    function applyBgmTargetVolume() {
+      underTheSeaBgm.volume = isInMinigameOrChallengeModal() ? BGM_STAGE_VOLUME : BGM_NORMAL_VOLUME;
+    }
+
+    function shouldPauseBgmForSpecialMode() {
+      return isModalVisible() && specialPauseReason === "third_video";
+    }
+
+    function setPausedForSpecialMode(reason, active) {
+      if (active) {
+        specialPauseReason = reason;
+        if (!underTheSeaBgm.paused) {
+          underTheSeaBgm.pause();
+        }
+        updateBgmToggleLabel();
+      } else if (specialPauseReason === reason) {
+        specialPauseReason = null;
+        syncBgmWithModal();
+      }
+    }
+
+    function clearSpecialPauseMode() {
+      specialPauseReason = null;
+      applyBgmTargetVolume();
+    }
+
+    function updateBgmToggleLabel() {
+      const btn = document.getElementById("bgm-toggle-btn");
+      if (!btn) return;
+      if (bgmMutedByUser) {
+        btn.textContent = "🔇 音樂：關";
+      } else if (shouldPauseBgmForSpecialMode()) {
+        btn.textContent = "⏸ 影片暫停中";
+      } else if (isInMinigameOrChallengeModal()) {
+        btn.textContent = bgmStarted && !underTheSeaBgm.paused ? "🎵 音樂：開" : "🎵 播放音樂";
+      } else {
+        btn.textContent = bgmStarted && !underTheSeaBgm.paused ? "🎵 音樂：開" : "🎵 播放音樂";
+      }
+    }
+
+    function playUnderTheSeaBgm() {
+      if (bgmMutedByUser) return;
+      applyBgmTargetVolume();
+      if (shouldPauseBgmForSpecialMode()) {
+        if (!underTheSeaBgm.paused) underTheSeaBgm.pause();
+        updateBgmToggleLabel();
+        return;
+      }
+      const p = underTheSeaBgm.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          bgmStarted = true;
+          applyBgmTargetVolume();
+          updateBgmToggleLabel();
+        }).catch(() => {
+          updateBgmToggleLabel();
+        });
+      } else {
+        bgmStarted = true;
+        applyBgmTargetVolume();
+        updateBgmToggleLabel();
+      }
+    }
+
+    function syncBgmWithModal() {
+      applyBgmTargetVolume();
+      if (bgmMutedByUser) {
+        if (!underTheSeaBgm.paused) underTheSeaBgm.pause();
+        updateBgmToggleLabel();
+        return;
+      }
+      if (shouldPauseBgmForSpecialMode()) {
+        if (!underTheSeaBgm.paused) underTheSeaBgm.pause();
+        updateBgmToggleLabel();
+      } else {
+        playUnderTheSeaBgm();
+      }
+    }
+
+    function toggleUnderTheSeaBgm() {
+      bgmMutedByUser = !bgmMutedByUser;
+      if (bgmMutedByUser) {
+        underTheSeaBgm.pause();
+      } else {
+        syncBgmWithModal();
+      }
+      updateBgmToggleLabel();
+    }
+
+    function ensureSfxContext() {
+      if (typeof window === "undefined") return null;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sfxAudioCtx) {
+        sfxAudioCtx = new AudioCtx();
+      }
+      if (sfxAudioCtx.state === "suspended") {
+        sfxAudioCtx.resume().catch(() => {});
+      }
+      return sfxAudioCtx;
+    }
+
+    function playTone(freq, duration = 0.08, type = "square", volume = 0.08, delay = 0, slideToFreq = null) {
+      const ctx = ensureSfxContext();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideToFreq) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideToFreq), now + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    // 最一開始小男孩進場的海浪拍打岸邊音效（遇到章魚時平滑淡出）
+    const OCTOPUS_ENCOUNTER_SEC = 4.2;
+    const WAVE_FADE_OUT_SEC = 0.75;
+    let introWaveTimer = null;
+    let introWaveToken = 0;
+    let introWaveStartedByGesture = false;
+    let activeWaveNodes = [];
+    let isWaveFadingOut = false;
+
+    function getCurrentIntroElapsedSec() {
+      if (state.scene !== "intro") return OCTOPUS_ENCOUNTER_SEC;
+      if (!state.introStartedAt) return 0;
+      return Math.max(0, (performance.now() - state.introStartedAt) / 1000);
+    }
+
+    function clearTrackedWaveNodes(stopNow = false) {
+      const ctx = sfxAudioCtx;
+      const t = ctx ? ctx.currentTime : 0;
+      activeWaveNodes.forEach(({ gain, sources }) => {
+        try {
+          if (gain && ctx) {
+            gain.gain.cancelScheduledValues(t);
+            gain.gain.setValueAtTime(0.0001, t);
+          }
+          if (stopNow) {
+            sources.forEach((src) => {
+              try { src.stop(); } catch (e) {}
+            });
+          }
+        } catch (e) {}
+      });
+      if (stopNow) {
+        activeWaveNodes = [];
+      }
+    }
+
+    function playSingleOceanWave(durationSec = 2.6, peakGain = 0.17) {
+      const ctx = ensureSfxContext();
+      if (!ctx) return;
+      const remainingSec = Math.max(0, OCTOPUS_ENCOUNTER_SEC - getCurrentIntroElapsedSec());
+      if (remainingSec <= 0.08 || isWaveFadingOut) {
+        return;
+      }
+      const actualDur = Math.min(durationSec, remainingSec);
+      const now = ctx.currentTime;
+      const length = Math.max(1, Math.floor(ctx.sampleRate * actualDur));
+
+      // 1. 低頻湧浪與拍岸滾動層（棕/粉紅噪聲）
+      const surfBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const surfData = surfBuffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        surfData[i] = (b0 + b1 + b2 + white * 0.12) * 1.35;
+      }
+
+      const surfSource = ctx.createBufferSource();
+      surfSource.buffer = surfBuffer;
+
+      const surfFilter = ctx.createBiquadFilter();
+      surfFilter.type = "lowpass";
+      const crashPeakTime = now + Math.min(actualDur * 0.44, durationSec * 0.44);
+      surfFilter.frequency.setValueAtTime(160, now);
+      surfFilter.frequency.exponentialRampToValueAtTime(880, crashPeakTime);
+      surfFilter.frequency.exponentialRampToValueAtTime(150, now + actualDur);
+      surfFilter.Q.setValueAtTime(1.1, now);
+
+      const surfGain = ctx.createGain();
+      surfGain.gain.setValueAtTime(0.0001, now);
+      surfGain.gain.linearRampToValueAtTime(peakGain, crashPeakTime);
+      surfGain.gain.exponentialRampToValueAtTime(0.0001, now + actualDur);
+
+      surfSource.connect(surfFilter);
+      surfFilter.connect(surfGain);
+      surfGain.connect(ctx.destination);
+
+      // 2. 浪花拍擊岸邊與退潮泡沫刷沙聲（中高頻帶通噪聲）
+      const foamBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const foamData = foamBuffer.getChannelData(0);
+      for (let i = 0; i < length; i++) {
+        foamData[i] = Math.random() * 2 - 1;
+      }
+
+      const foamSource = ctx.createBufferSource();
+      foamSource.buffer = foamBuffer;
+
+      const foamFilter = ctx.createBiquadFilter();
+      foamFilter.type = "bandpass";
+      foamFilter.frequency.setValueAtTime(1400, now);
+      foamFilter.frequency.linearRampToValueAtTime(2600, crashPeakTime);
+      foamFilter.frequency.linearRampToValueAtTime(1100, now + actualDur);
+      foamFilter.Q.setValueAtTime(0.75, now);
+
+      const foamGain = ctx.createGain();
+      const foamStart = now + Math.min(actualDur * 0.18, 0.45);
+      foamGain.gain.setValueAtTime(0.0001, now);
+      foamGain.gain.setValueAtTime(0.0001, foamStart);
+      foamGain.gain.linearRampToValueAtTime(peakGain * 0.42, crashPeakTime + 0.06);
+      foamGain.gain.exponentialRampToValueAtTime(0.0001, now + actualDur);
+
+      foamSource.connect(foamFilter);
+      foamFilter.connect(foamGain);
+      foamGain.connect(ctx.destination);
+
+      const entry = {
+        gains: [surfGain, foamGain],
+        sources: [surfSource, foamSource],
+        endAt: performance.now() + actualDur * 1000 + 80
+      };
+      activeWaveNodes.push(entry);
+
+      surfSource.onended = () => {
+        activeWaveNodes = activeWaveNodes.filter((n) => n !== entry);
+      };
+
+      surfSource.start(now);
+      foamSource.start(now);
+      surfSource.stop(now + actualDur + 0.05);
+      foamSource.stop(now + actualDur + 0.05);
+    }
+
+    function scheduleNextIntroWave(token) {
+      if (introWaveTimer) {
+        clearTimeout(introWaveTimer);
+        introWaveTimer = null;
+      }
+      if (token !== introWaveToken || state.scene !== "intro" || isWaveFadingOut || getCurrentIntroElapsedSec() >= OCTOPUS_ENCOUNTER_SEC) {
+        stopIntroOceanWaveSfx();
+        return;
+      }
+      const ctx = ensureSfxContext();
+      if (ctx && ctx.state === "running") {
+        playSingleOceanWave(2.2, 0.17);
+      }
+      const rem = OCTOPUS_ENCOUNTER_SEC - getCurrentIntroElapsedSec();
+      if (rem <= 0.15) {
+        stopIntroOceanWaveSfx();
+        return;
+      }
+      introWaveTimer = window.setTimeout(() => {
+        scheduleNextIntroWave(token);
+      }, Math.min(1950, rem * 1000));
+    }
+
+    function ensureIntroOceanWaveSfx(elapsedSec = getCurrentIntroElapsedSec()) {
+      if (state.scene !== "intro" || elapsedSec >= OCTOPUS_ENCOUNTER_SEC) {
+        stopIntroOceanWaveSfx();
+        return;
+      }
+      if (isWaveFadingOut) return;
+      if (introWaveTimer !== null) {
+        const ctx = sfxAudioCtx;
+        if (ctx && ctx.state === "running" && !introWaveStartedByGesture) {
+          introWaveStartedByGesture = true;
+          playSingleOceanWave(2.2, 0.17);
+        }
+        return;
+      }
+      introWaveToken++;
+      const currentToken = introWaveToken;
+      const ctx = ensureSfxContext();
+      if (ctx && ctx.state === "running") {
+        introWaveStartedByGesture = true;
+        playSingleOceanWave(2.2, 0.17);
+      }
+      const rem = OCTOPUS_ENCOUNTER_SEC - elapsedSec;
+      introWaveTimer = window.setTimeout(() => {
+        scheduleNextIntroWave(currentToken);
+      }, Math.min(1950, Math.max(120, rem * 1000)));
+    }
+
+    function stopIntroOceanWaveSfx(immediate = false) {
+      introWaveToken++;
+      if (introWaveTimer) {
+        clearTimeout(introWaveTimer);
+        introWaveTimer = null;
+      }
+      const ctx = sfxAudioCtx;
+      if (immediate || !ctx || activeWaveNodes.length === 0) {
+        isWaveFadingOut = false;
+        clearTrackedWaveNodes(true);
+        return;
+      }
+      if (isWaveFadingOut) return;
+      isWaveFadingOut = true;
+      const now = ctx.currentTime;
+      const fadeEnd = now + WAVE_FADE_OUT_SEC;
+      activeWaveNodes.forEach(({ gains, sources }) => {
+        gains.forEach((g) => {
+          try {
+            const curVal = Math.max(0.0002, g.gain.value || 0.05);
+            g.gain.cancelScheduledValues(now);
+            g.gain.setValueAtTime(curVal, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, fadeEnd);
+          } catch (e) {}
+        });
+        sources.forEach((src) => {
+          try { src.stop(fadeEnd + 0.04); } catch (e) {}
+        });
+      });
+      window.setTimeout(() => {
+        isWaveFadingOut = false;
+        activeWaveNodes = [];
+      }, Math.ceil(WAVE_FADE_OUT_SEC * 1000) + 80);
+    }
+
+    // 答對音效（第二、第三關）
+    function playCorrectSfx() {
+      playTone(523.25, 0.08, "triangle", 0.12, 0);
+      playTone(659.25, 0.08, "triangle", 0.12, 0.075);
+      playTone(783.99, 0.09, "triangle", 0.13, 0.15);
+      playTone(1046.5, 0.18, "sine", 0.13, 0.23);
+    }
+
+    // 答錯音效（第二、第三關）
+    function playWrongSfx() {
+      playTone(311.13, 0.12, "sawtooth", 0.09, 0, 261.63);
+      playTone(233.08, 0.2, "sawtooth", 0.09, 0.11, 174.61);
+    }
+
+    // 中獎/驚喜登場音效（隱藏關卡＆最終生日保衛戰）
+    function playJackpotSfx() {
+      playTone(523.25, 0.08, "triangle", 0.12, 0);
+      playTone(659.25, 0.08, "triangle", 0.12, 0.07);
+      playTone(783.99, 0.08, "triangle", 0.12, 0.14);
+      playTone(1046.5, 0.14, "triangle", 0.13, 0.21);
+      playTone(1318.51, 0.12, "sine", 0.12, 0.34);
+      playTone(1567.98, 0.28, "sine", 0.14, 0.44);
+    }
+
+    // 最後照片顯影機台閃爍時的相機快門音效（先葉片開合／反光鏡起落，再清脆喀擦釋放）
+    function playCameraShutterSfx() {
+      const ctx = ensureSfxContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      function triggerShutterBurst(startOffset, durationSec, centerFreq, qVal, peakGain) {
+        const startTime = now + startOffset;
+        const len = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const env = Math.pow(1 - i / len, 2.2);
+          ch[i] = (Math.random() * 2 - 1) * env;
+        }
+        const srcNode = ctx.createBufferSource();
+        srcNode.buffer = buf;
+
+        const bandpass = ctx.createBiquadFilter();
+        bandpass.type = "bandpass";
+        bandpass.frequency.setValueAtTime(centerFreq * 0.78, startTime);
+        bandpass.frequency.exponentialRampToValueAtTime(centerFreq * 1.35, startTime + durationSec * 0.45);
+        bandpass.frequency.exponentialRampToValueAtTime(centerFreq * 0.65, startTime + durationSec);
+        bandpass.Q.setValueAtTime(qVal, startTime);
+
+        const highshelf = ctx.createBiquadFilter();
+        highshelf.type = "highshelf";
+        highshelf.frequency.setValueAtTime(2800, startTime);
+        highshelf.gain.setValueAtTime(4, startTime);
+
+        const gainNode = ctx.createGain();
+        gainNode.gain.setValueAtTime(0.0001, startTime);
+        gainNode.gain.linearRampToValueAtTime(peakGain, startTime + 0.003);
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec);
+
+        srcNode.connect(bandpass);
+        bandpass.connect(highshelf);
+        highshelf.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        srcNode.start(startTime);
+        srcNode.stop(startTime + durationSec + 0.01);
+      }
+
+      // 第一下：快門葉片／反光鏡快速起落（0ms）
+      triggerShutterBurst(0, 0.042, 1950, 1.8, 0.34);
+      playTone(1680, 0.022, "triangle", 0.07, 0, 920);
+
+      // 第二下：快門簾幕俐落閉合「喀擦」（約 48ms 後）
+      triggerShutterBurst(0.048, 0.055, 3150, 2.2, 0.42);
+      playTone(2480, 0.026, "square", 0.065, 0.048, 1280);
+      playTone(1180, 0.035, "triangle", 0.075, 0.055, 1920);
+    }
+
+    function playButtonSfx(kind = "tap") {
+      if (!shouldPauseBgmForSpecialMode()) {
+        playUnderTheSeaBgm();
+      }
+      if (kind === "depart") {
+        playTone(392, 0.09, "triangle", 0.11, 0, 523.25);
+        playTone(523.25, 0.09, "triangle", 0.11, 0.08, 659.25);
+        playTone(783.99, 0.16, "sine", 0.12, 0.16, 1046.5);
+      } else if (kind === "explore") {
+        playTone(587.33, 0.08, "triangle", 0.09, 0, 783.99);
+        playTone(880, 0.11, "sine", 0.08, 0.07);
+      } else if (kind === "confirm") {
+        playTone(523.25, 0.07, "square", 0.06, 0);
+        playTone(783.99, 0.11, "square", 0.06, 0.065);
+      } else if (kind === "camera") {
+        playTone(987.77, 0.05, "square", 0.07, 0, 440);
+        playTone(659.25, 0.08, "triangle", 0.09, 0.07, 987.77);
+      } else if (kind === "love") {
+        playTone(523.25, 0.07, "triangle", 0.1, 0);
+        playTone(659.25, 0.07, "triangle", 0.1, 0.06);
+        playTone(783.99, 0.12, "triangle", 0.11, 0.12);
+      } else if (kind === "reset") {
+        playTone(440, 0.07, "sine", 0.07, 0, 330);
+        playTone(330, 0.09, "sine", 0.06, 0.06, 261.63);
+      } else {
+        playTone(659.25, 0.06, "triangle", 0.08, 0, 783.99);
+      }
+    }
+
+    function classifyButtonSound(el) {
+      const text = (el.textContent || "").trim();
+      if (el.id === "intro-depart-button" || text.includes("出發")) return "depart";
+      if (el.id === "action-button" || text.includes("探索")) return "explore";
+      if (text.includes("拍照") || text.includes("照片") || text.includes("保存")) return "camera";
+      if (text.includes("我愛你")) return "love";
+      if (el.classList.contains("mini-reset") || el.classList.contains("skip-link") || text.includes("重新開始") || text.includes("回到海底世界")) return "reset";
+      return "confirm";
+    }
+
+    document.addEventListener("click", (event) => {
+      const btn = event.target.closest("button, .skip-link");
+      if (!btn) return;
+      if (btn.id === "bgm-toggle-btn") {
+        ensureSfxContext();
+        playTone(587.33, 0.07, "triangle", 0.08, 0, 783.99);
+        return;
+      }
+      playButtonSfx(classifyButtonSound(btn));
+    }, true);
+
+    underTheSeaBgm.addEventListener("play", () => {
+      bgmStarted = true;
+      updateBgmToggleLabel();
+    });
+    underTheSeaBgm.addEventListener("pause", () => {
+      updateBgmToggleLabel();
+    });
+
+    window.addEventListener("pointerdown", () => {
+      if (state.scene === "intro" && getCurrentIntroElapsedSec() < OCTOPUS_ENCOUNTER_SEC) {
+        const ctx = ensureSfxContext();
+        if (ctx) {
+          ctx.resume().then(() => {
+            if (state.scene === "intro" && getCurrentIntroElapsedSec() < OCTOPUS_ENCOUNTER_SEC) {
+              introWaveStartedByGesture = true;
+              playSingleOceanWave(2.2, 0.17);
+            }
+          }).catch(() => {});
+        }
+      }
+      if (!bgmMutedByUser && !shouldPauseBgmForSpecialMode() && underTheSeaBgm.paused) {
+        playUnderTheSeaBgm();
+      }
+    }, { passive: true });
+
+    const modalBackdropEl = document.getElementById("modal-backdrop");
+    const modalContentEl = document.getElementById("modal-content");
+    if (modalBackdropEl && typeof MutationObserver !== "undefined") {
+      const modalObserver = new MutationObserver(() => {
+        if (modalBackdropEl.classList.contains("hidden")) {
+          clearSpecialPauseMode();
+        }
+        syncBgmWithModal();
+      });
+      modalObserver.observe(modalBackdropEl, { attributes: true, attributeFilter: ["class"] });
+      if (modalContentEl) {
+        const contentObserver = new MutationObserver(() => {
+          syncBgmWithModal();
+        });
+        contentObserver.observe(modalContentEl, { childList: true, subtree: true });
+      }
     }
 
     state.scene = state.scene === "underwater" ? "underwater" : "intro";
