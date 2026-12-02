@@ -899,9 +899,86 @@
 
     function resetProgress() {
       if (confirm("要重置目前進度並重新體驗嗎？")) {
+        departedForAdventure = false;
         localStorage.removeItem("haobi_rpg_ch1_v5");
         location.reload();
       }
+    }
+
+    const PRELOAD_IMAGE_PATHS = [
+      "./bg_sea.jfif",
+      "./bg_underwater.jfif",
+      "./浩比_opening.png",
+      "./boy.png",
+      "./shark.png",
+      "./octopus.png",
+      "./building_shell_shop.png",
+      "./building_coral_house.png",
+      "./building_pearl_palace.png",
+      "./boss_crab.png",
+      "./boss_lobster.png",
+      "./boss_lanternfish.png",
+      "./搜索_去背.png",
+      "./transition_bubble_cluster.png",
+      "./transition_bubble_center.png",
+      "./transition_bubble_big.png",
+      "./transition_bubble_topright.png",
+      "./transition_bubble_small_a.png",
+      "./transition_bubble_small_b.png",
+      "./transition_bubble_small_c.png",
+      "./transition_bubble_small_d.png",
+      "./transition_bubble_small_e.png",
+      "./transition_bubble_small_f.png",
+      "./第一關_毛毛蟲.png",
+      "./第一關_貓咪.png",
+      "./第一關_瀏海女孩.png",
+      "./第二關_巧克力.png",
+      "./第二關_奶油.png",
+      "./第二關_布丁.png",
+      "./蛋糕素材_去背.png",
+      "./義大利麵.png",
+      "./final_gift.png",
+      "./final_bubble_tiny.png",
+      "./final_bubble_small.png",
+      "./final_bubble_medium.png",
+      "./final_bubble_large.png",
+      "./camera_step_1.png",
+      "./camera_step_2.png",
+      "./camera_step_3.png",
+      "./camera_step_4.png",
+      "./instant_camera_reference.png"
+    ];
+    const preloadedImageCache = [];
+    let assetLoadTotal = PRELOAD_IMAGE_PATHS.length + 1; // +1 for BGM audio
+    let assetLoadDone = 0;
+
+    function markAssetLoaded() {
+      assetLoadDone++;
+      if (assetLoadDone > assetLoadTotal) assetLoadDone = assetLoadTotal;
+      const pct = Math.round((assetLoadDone / assetLoadTotal) * 100);
+      const sub = document.getElementById("chapter-sub");
+      if (sub && state.scene === "intro" && pct < 100) {
+        sub.textContent = `序章 · 載入資源中 ${pct}%`;
+      } else if (sub && state.scene === "intro" && pct >= 100 && !departedForAdventure) {
+        sub.textContent = "序章 · SUP 海上旅程";
+      }
+    }
+
+    function preloadAllMediaAssets() {
+      PRELOAD_IMAGE_PATHS.forEach((path) => {
+        const img = new Image();
+        img.decoding = "async";
+        img.onload = () => {
+          if (typeof img.decode === "function") {
+            img.decode().catch(() => {}).finally(markAssetLoaded);
+          } else {
+            markAssetLoaded();
+          }
+        };
+        img.onerror = markAssetLoaded;
+        img.src = path;
+        preloadedImageCache.push(img);
+      });
     }
 
     const assets = {
@@ -960,6 +1037,8 @@
       assets.bossSprites[key].onerror = checkReady;
       assets.bossSprites[key].src = `./${file}`;
     });
+
+    preloadAllMediaAssets();
 
     const BUILDINGS = [
       {
@@ -1119,7 +1198,9 @@
     }
 
     function startBubbleTransition() {
+      departedForAdventure = true;
       stopIntroOceanWaveSfx(true);
+      playUnderTheSeaBgm();
       state.scene = "transition";
       transitionStart = performance.now();
       const dialogueBox = document.getElementById("dialogue-box");
@@ -1182,6 +1263,9 @@
 
         const bob = Math.sin(tick * 0.08) * 4;
         const introElapsed = (now - (state.introStartedAt || now)) / 1000;
+        if (introElapsed >= OCTOPUS_ENCOUNTER_SEC && !isWaveFadingOut && activeWaveNodes.length > 0) {
+          stopIntroOceanWaveSfx(false);
+        }
         const rideProgress = Math.min(1, introElapsed / 4.2);
         const boyX = -95 + rideProgress * 310;
         const y = 470 - Math.min(1, introElapsed / 4.2) * 8;
@@ -2528,13 +2612,27 @@
     const BGM_SRC = "./The Little Mermaid - Under the Sea.mp3";
     const BGM_NORMAL_VOLUME = 0.42;
     const BGM_STAGE_VOLUME = BGM_NORMAL_VOLUME;
-    const underTheSeaBgm = new Audio(BGM_SRC);
+    const underTheSeaBgm = new Audio();
     underTheSeaBgm.loop = true;
     underTheSeaBgm.volume = BGM_NORMAL_VOLUME;
     underTheSeaBgm.preload = "auto";
+    underTheSeaBgm.crossOrigin = "anonymous";
+    let bgmReadyFired = false;
+    function onBgmReadyOnce() {
+      if (!bgmReadyFired) {
+        bgmReadyFired = true;
+        markAssetLoaded();
+      }
+    }
+    underTheSeaBgm.addEventListener("canplaythrough", onBgmReadyOnce, { once: true });
+    underTheSeaBgm.addEventListener("loadeddata", onBgmReadyOnce, { once: true });
+    underTheSeaBgm.addEventListener("error", onBgmReadyOnce, { once: true });
+    underTheSeaBgm.src = BGM_SRC;
+    underTheSeaBgm.load();
 
     let bgmMutedByUser = false;
     let bgmStarted = false;
+    let departedForAdventure = (state.scene === "underwater" || state.scene === "transition");
     let specialPauseReason = null; // "photo" | "third_video" | null
     let sfxAudioCtx = null;
 
@@ -2596,24 +2694,35 @@
       }
     }
 
+    let bgmPlayInFlight = false;
     function playUnderTheSeaBgm() {
-      if (bgmMutedByUser) return;
+      if (bgmMutedByUser || !departedForAdventure) return;
       applyBgmTargetVolume();
       if (shouldPauseBgmForSpecialMode()) {
         if (!underTheSeaBgm.paused) underTheSeaBgm.pause();
         updateBgmToggleLabel();
         return;
       }
+      if (!underTheSeaBgm.paused && underTheSeaBgm.readyState >= 2) {
+        bgmStarted = true;
+        updateBgmToggleLabel();
+        return;
+      }
+      if (bgmPlayInFlight) return;
+      bgmPlayInFlight = true;
       const p = underTheSeaBgm.play();
       if (p && typeof p.then === "function") {
         p.then(() => {
+          bgmPlayInFlight = false;
           bgmStarted = true;
           applyBgmTargetVolume();
           updateBgmToggleLabel();
         }).catch(() => {
+          bgmPlayInFlight = false;
           updateBgmToggleLabel();
         });
       } else {
+        bgmPlayInFlight = false;
         bgmStarted = true;
         applyBgmTargetVolume();
         updateBgmToggleLabel();
@@ -3020,7 +3129,21 @@
       updateBgmToggleLabel();
     });
     underTheSeaBgm.addEventListener("pause", () => {
+      bgmPlayInFlight = false;
       updateBgmToggleLabel();
+    });
+    underTheSeaBgm.addEventListener("stalled", () => {
+      if (departedForAdventure && !bgmMutedByUser && !shouldPauseBgmForSpecialMode()) {
+        underTheSeaBgm.load();
+        playUnderTheSeaBgm();
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (!underTheSeaBgm.paused) underTheSeaBgm.pause();
+      } else if (departedForAdventure && !bgmMutedByUser && !shouldPauseBgmForSpecialMode()) {
+        playUnderTheSeaBgm();
+      }
     });
 
     window.addEventListener("pointerdown", () => {
@@ -3035,7 +3158,7 @@
           }).catch(() => {});
         }
       }
-      if (!bgmMutedByUser && !shouldPauseBgmForSpecialMode() && underTheSeaBgm.paused) {
+      if (departedForAdventure && !bgmMutedByUser && !shouldPauseBgmForSpecialMode() && underTheSeaBgm.paused) {
         playUnderTheSeaBgm();
       }
     }, { passive: true });
